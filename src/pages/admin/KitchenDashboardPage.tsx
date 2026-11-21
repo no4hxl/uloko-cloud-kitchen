@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { INITIAL_PRODUCTS } from '@/data/mockData';
 import { fetchProducts, toggleProductStock } from '@/services/menuService';
+import { useAuth } from '@/context/AuthContext';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { OrderStatus, Product } from '@/types';
 import {
@@ -8,6 +9,8 @@ import {
   Utensils,
   CheckCircle2,
   DollarSign,
+  LogOut,
+  User,
 } from 'lucide-react';
 
 interface MockKitchenOrder {
@@ -70,6 +73,7 @@ const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
 ];
 
 export const KitchenDashboardPage: React.FC = () => {
+  const { staff, logout } = useAuth();
   const [orders, setOrders] = useState<MockKitchenOrder[]>(INITIAL_KITCHEN_ORDERS);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [activeTab, setActiveTab] = useState<'orders' | 'inventory'>('orders');
@@ -149,27 +153,49 @@ export const KitchenDashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Tab Controls */}
-        <div className="flex items-center gap-2 bg-brand-bg-elevated p-1 rounded-full border border-brand-border-subtle">
+        {/* Tab Controls & Staff Profile */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Staff Info Pill */}
+          {staff && (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs">
+              <User className="w-3.5 h-3.5 text-brand-accent-primary" />
+              <span className="font-semibold text-brand-text-primary">{staff.fullName}</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-bg-elevated text-brand-accent-primary border border-brand-border-subtle">
+                {staff.role.replace('_', ' ')}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1 bg-brand-bg-elevated p-1 rounded-full border border-brand-border-subtle">
+            <button
+              onClick={() => setActiveTab('orders')}
+              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activeTab === 'orders'
+                  ? 'bg-brand-text-primary text-brand-bg-surface'
+                  : 'text-brand-text-secondary hover:text-brand-text-primary'
+              }`}
+            >
+              Live Queue ({activeOrdersCount})
+            </button>
+            <button
+              onClick={() => setActiveTab('inventory')}
+              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activeTab === 'inventory'
+                  ? 'bg-brand-text-primary text-brand-bg-surface'
+                  : 'text-brand-text-secondary hover:text-brand-text-primary'
+              }`}
+            >
+              Stock Toggle
+            </button>
+          </div>
+
           <button
-            onClick={() => setActiveTab('orders')}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-              activeTab === 'orders'
-                ? 'bg-brand-text-primary text-brand-bg-surface'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'
-            }`}
+            onClick={logout}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-surface hover:bg-brand-bg-elevated border border-brand-border-subtle text-xs font-medium text-brand-text-secondary hover:text-red-700 transition-colors"
+            title="Sign out of staff dashboard"
           >
-            Live Order Queue ({activeOrdersCount})
-          </button>
-          <button
-            onClick={() => setActiveTab('inventory')}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-              activeTab === 'inventory'
-                ? 'bg-brand-text-primary text-brand-bg-surface'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'
-            }`}
-          >
-            Quick Stock Toggle
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </div>
