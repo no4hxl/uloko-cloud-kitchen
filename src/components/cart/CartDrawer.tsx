@@ -1,7 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
-import { X, Plus, Minus, Trash2, ArrowRight, MessageSquare, CheckCircle2 } from 'lucide-react';
+import {
+  X,
+  Plus,
+  Minus,
+  Trash2,
+  ArrowRight,
+  MessageSquare,
+  CheckCircle2,
+  Bike,
+  Store,
+  MapPin,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const CartDrawer: React.FC = () => {
@@ -12,6 +25,8 @@ export const CartDrawer: React.FC = () => {
     removeItem,
     clearCart,
     subtotalKobo,
+    fulfilmentType,
+    setFulfilmentType,
     deliveryFeeKobo,
     totalKobo,
     isCartOpen,
@@ -25,11 +40,54 @@ export const CartDrawer: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Close on Escape key press
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isCartOpen) {
+        setIsCartOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
+
   if (!isCartOpen) return null;
+
+  // Validate form before submission or WhatsApp handoff
+  const validateForm = (): boolean => {
+    setErrorMessage('');
+
+    if (items.length === 0) {
+      setErrorMessage('Your bag is currently empty.');
+      return false;
+    }
+
+    if (!customerName.trim() || customerName.trim().length < 2) {
+      setErrorMessage('Please enter your full name (at least 2 letters).');
+      return false;
+    }
+
+    // Clean phone number check
+    const cleanPhone = customerPhone.replace(/\s+/g, '');
+    const phonePattern = /^(\+?234|0)[789][01]\d{8}$/;
+    if (!phonePattern.test(cleanPhone) && cleanPhone.length < 10) {
+      setErrorMessage('Please enter a valid phone number (e.g. 08012345678).');
+      return false;
+    }
+
+    if (fulfilmentType === 'delivery') {
+      if (!deliveryAddress.trim() || deliveryAddress.trim().length < 5) {
+        setErrorMessage('Please enter a complete delivery address (street, house/apt number).');
+        return false;
+      }
+    }
+
+    return true;
+  };
 
   // Handle WhatsApp Order Handoff
   const handleWhatsAppHandoff = () => {
-    if (items.length === 0) return;
+    if (!validateForm()) return;
 
     const itemsSummary = items
       .map(
@@ -40,17 +98,21 @@ export const CartDrawer: React.FC = () => {
       )
       .join('\n');
 
+    const fulfilmentLabel =
+      fulfilmentType === 'delivery'
+        ? `*Fulfilment:* Doorstep Delivery (${formatKoboToNaira(deliveryFeeKobo)})`
+        : `*Fulfilment:* Kitchen Pickup (Free)`;
+
+    const destinationDetails =
+      fulfilmentType === 'delivery'
+        ? `*Delivery Address:* ${deliveryAddress}\n*Delivery Instructions:* ${deliveryNotes || 'None'}`
+        : `*Pickup Location:* Uloko Central Cloud Kitchen Station, Abuja`;
+
     const message = `Hello Uloko Kitchen! 🍲\n\nI would like to place an order:\n\n${itemsSummary}\n\n*Subtotal:* ${formatKoboToNaira(
       subtotalKobo
-    )}\n*Delivery Fee:* ${formatKoboToNaira(
-      deliveryFeeKobo
-    )}\n*Total:* ${formatKoboToNaira(
+    )}\n${fulfilmentLabel}\n*Total Due:* ${formatKoboToNaira(
       totalKobo
-    )}\n*Payment:* Cash on Delivery\n\n*Name:* ${customerName || 'Guest'}\n*Phone:* ${
-      customerPhone || 'Not provided'
-    }\n*Address:* ${deliveryAddress || 'To be confirmed in chat'}\n*Note:* ${
-      deliveryNotes || 'None'
-    }\n\nPlease confirm availability and dispatch!`;
+    )}\n*Payment Method:* Cash upon ${fulfilmentType === 'delivery' ? 'delivery' : 'pickup'}\n\n*Customer Name:* ${customerName}\n*Phone:* ${customerPhone}\n${destinationDetails}\n\nPlease confirm kitchen preparation and timing!`;
 
     const encoded = encodeURIComponent(message);
     const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE || '2348000000000';
@@ -60,34 +122,29 @@ export const CartDrawer: React.FC = () => {
   // Direct Website Order Placement (Guest Checkout)
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage('');
-
-    if (items.length === 0) {
-      setErrorMessage('Your bag is empty.');
-      return;
-    }
-
-    if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
-      setErrorMessage('Please fill in your name, phone number, and delivery address.');
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsSubmitting(true);
 
     try {
-      // Generate standard Uloko non-sequential order number ULK-YYYYMMDD-XXXX
+      // Standard Uloko non-sequential order number: ULK-YYYYMMDD-XXXX
       const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
       const generatedOrderNumber = `ULK-${todayStr}-${randomSuffix}`;
 
-      // Simulate network dispatch / Supabase RPC insert
-      await new Promise((res) => setTimeout(res, 800));
+      // Simulate network processing / Supabase RPC insert
+      await new Promise((res) => setTimeout(res, 750));
 
       const placedOrder = {
         orderNumber: generatedOrderNumber,
-        customerName,
-        customerPhone,
-        deliveryAddress,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        fulfilmentType,
+        deliveryAddress:
+          fulfilmentType === 'delivery'
+            ? deliveryAddress.trim()
+            : 'Uloko Central Cloud Kitchen Station (Pickup)',
+        deliveryNotes: deliveryNotes.trim() || undefined,
         subtotalKobo,
         deliveryFeeKobo,
         totalKobo,
@@ -109,24 +166,31 @@ export const CartDrawer: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-drawer-title"
+    >
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-brand-text-primary/40 backdrop-blur-sm transition-opacity"
         onClick={() => setIsCartOpen(false)}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
         <aside className="w-screen max-w-md bg-brand-bg-surface border-l border-brand-border-subtle shadow-drawer flex flex-col">
           
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-brand-border-subtle flex items-center justify-between bg-brand-bg-surface">
             <div>
-              <h2 className="font-serif font-bold text-xl text-brand-text-primary">
-                Your Delivery Bag
+              <h2 id="cart-drawer-title" className="font-serif font-bold text-xl text-brand-text-primary">
+                Your Bag
               </h2>
               <p className="text-xs text-brand-text-secondary mt-0.5">
-                Fresh cloud kitchen dispatch
+                {items.length === 0
+                  ? 'Ready for fresh orders'
+                  : `${items.length} unique dish${items.length === 1 ? '' : 'es'}`}
               </p>
             </div>
             <button
@@ -149,7 +213,7 @@ export const CartDrawer: React.FC = () => {
                   Your bag is empty
                 </p>
                 <p className="text-xs max-w-xs">
-                  Explore our slow-simmered jollof and artisanal grills to add delicious food to your order.
+                  Explore our slow-simmered jollof and artisanal wood-fired grills to add hot food to your order.
                 </p>
               </div>
             ) : (
@@ -211,14 +275,65 @@ export const CartDrawer: React.FC = () => {
             )}
           </div>
 
-          {/* Delivery & Checkout Section */}
+          {/* Fulfillment & Checkout Form Section */}
           {items.length > 0 && (
             <div className="p-4 sm:p-5 border-t border-brand-border-subtle bg-brand-bg-surface space-y-4">
               
-              {/* Delivery Details Form */}
-              <div className="space-y-2.5">
+              {/* Fulfilment Switcher (Delivery vs Pickup) */}
+              <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-text-secondary">
-                  Delivery Details (Cash on Delivery)
+                  Choose Fulfilment
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle">
+                  <button
+                    type="button"
+                    onClick={() => setFulfilmentType('delivery')}
+                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                      fulfilmentType === 'delivery'
+                        ? 'bg-brand-text-primary text-brand-bg-surface shadow-sm'
+                        : 'text-brand-text-secondary hover:text-brand-text-primary'
+                    }`}
+                  >
+                    <Bike className="w-4 h-4" />
+                    <span>Delivery (₦1,000)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFulfilmentType('pickup')}
+                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                      fulfilmentType === 'pickup'
+                        ? 'bg-brand-text-primary text-brand-bg-surface shadow-sm'
+                        : 'text-brand-text-secondary hover:text-brand-text-primary'
+                    }`}
+                  >
+                    <Store className="w-4 h-4" />
+                    <span>Pickup (Free)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Delivery / Pickup Info Notice */}
+              {fulfilmentType === 'pickup' ? (
+                <div className="p-3 rounded-brand bg-brand-bg-elevated/70 border border-brand-border-subtle space-y-1 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-brand-text-primary">
+                    <MapPin className="w-3.5 h-3.5 text-brand-accent-primary" />
+                    <span>Pickup Station Location</span>
+                  </div>
+                  <p className="text-[11px] text-brand-text-secondary leading-relaxed">
+                    Uloko Central Cloud Kitchen Station, Plot 1084 Joseph Gomwalk Way, Abuja.
+                  </p>
+                  <div className="flex items-center gap-1 text-[11px] text-brand-status-warning font-semibold pt-0.5">
+                    <Clock className="w-3 h-3" />
+                    <span>Packed & ready for pickup in ~20 mins</span>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Customer Details Form */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-text-secondary">
+                  Customer Information (Cash upon {fulfilmentType === 'delivery' ? 'delivery' : 'pickup'})
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -240,22 +355,27 @@ export const CartDrawer: React.FC = () => {
                   />
                 </div>
 
-                <input
-                  type="text"
-                  required
-                  placeholder="Street Address, House/Apt No. *"
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
-                />
+                {/* Address inputs only shown if Delivery is selected */}
+                {fulfilmentType === 'delivery' && (
+                  <>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Street Address, House/Apt No. *"
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      className="w-full text-xs px-3 py-2 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
+                    />
 
-                <input
-                  type="text"
-                  placeholder="Dispatch instructions (e.g., Gate code, call first)"
-                  value={deliveryNotes}
-                  onChange={(e) => setDeliveryNotes(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
-                />
+                    <input
+                      type="text"
+                      placeholder="Dispatch instructions (e.g. Gate code, call first)"
+                      value={deliveryNotes}
+                      onChange={(e) => setDeliveryNotes(e.target.value)}
+                      className="w-full text-xs px-3 py-2 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
+                    />
+                  </>
+                )}
               </div>
 
               {/* Price Calculation Summary */}
@@ -267,9 +387,11 @@ export const CartDrawer: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex justify-between text-brand-text-secondary">
-                  <span>Delivery Fee</span>
+                  <span>Fulfilment ({fulfilmentType === 'delivery' ? 'Delivery' : 'Pickup'})</span>
                   <span className="font-semibold text-brand-text-primary tabular-numbers">
-                    {formatKoboToNaira(deliveryFeeKobo)}
+                    {fulfilmentType === 'delivery'
+                      ? formatKoboToNaira(deliveryFeeKobo)
+                      : 'Free'}
                   </span>
                 </div>
                 <div className="pt-2 border-t border-brand-border-subtle flex justify-between text-sm font-bold text-brand-text-primary">
@@ -280,8 +402,12 @@ export const CartDrawer: React.FC = () => {
                 </div>
               </div>
 
+              {/* Inline Error Message */}
               {errorMessage && (
-                <p className="text-xs text-red-700 font-medium">{errorMessage}</p>
+                <div className="p-2.5 rounded-brand bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-red-800 font-medium">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-700" />
+                  <span>{errorMessage}</span>
+                </div>
               )}
 
               {/* Action Buttons */}
@@ -296,7 +422,9 @@ export const CartDrawer: React.FC = () => {
                     'Processing Order...'
                   ) : (
                     <>
-                      <span>Place Delivery Order ({formatKoboToNaira(totalKobo)})</span>
+                      <span>
+                        Place {fulfilmentType === 'delivery' ? 'Delivery' : 'Pickup'} Order ({formatKoboToNaira(totalKobo)})
+                      </span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -314,7 +442,7 @@ export const CartDrawer: React.FC = () => {
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-brand-text-secondary">
                 <CheckCircle2 className="w-3.5 h-3.5 text-brand-status-success" />
-                <span>Cash payment collected upon delivery</span>
+                <span>Cash payment collected upon {fulfilmentType === 'delivery' ? 'delivery' : 'pickup'}</span>
               </div>
 
             </div>

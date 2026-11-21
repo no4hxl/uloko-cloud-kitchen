@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { CartItem, Product } from '@/types';
+import { CartItem, Product, FulfilmentType } from '@/types';
 
 // Standard flat delivery fee: ₦1,000 (100,000 kobo)
 export const DEFAULT_DELIVERY_FEE_KOBO = 100000;
@@ -12,6 +12,8 @@ interface CartContextType {
   clearCart: () => void;
   totalItemCount: number;
   subtotalKobo: number;
+  fulfilmentType: FulfilmentType;
+  setFulfilmentType: (type: FulfilmentType) => void;
   deliveryFeeKobo: number;
   totalKobo: number;
   isCartOpen: boolean;
@@ -20,6 +22,7 @@ interface CartContextType {
 }
 
 const CART_STORAGE_KEY = 'uloko_cart_v1';
+const FULFILMENT_STORAGE_KEY = 'uloko_fulfilment_v1';
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -33,6 +36,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const [fulfilmentType, setFulfilmentTypeState] = useState<FulfilmentType>(() => {
+    try {
+      const saved = localStorage.getItem(FULFILMENT_STORAGE_KEY);
+      if (saved === 'pickup' || saved === 'delivery') return saved;
+    } catch {
+      // ignore
+    }
+    return 'delivery';
+  });
+
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Sync cart to localStorage
@@ -43,6 +56,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore storage errors
     }
   }, [items]);
+
+  const setFulfilmentType = (type: FulfilmentType) => {
+    setFulfilmentTypeState(type);
+    try {
+      localStorage.setItem(FULFILMENT_STORAGE_KEY, type);
+    } catch {
+      // ignore
+    }
+  };
 
   const addItem = (product: Product) => {
     if (!product.isAvailable) return;
@@ -91,7 +113,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     0
   );
 
-  const deliveryFeeKobo = items.length > 0 ? DEFAULT_DELIVERY_FEE_KOBO : 0;
+  // Delivery fee is waived if Pickup is selected
+  const deliveryFeeKobo =
+    fulfilmentType === 'delivery' && items.length > 0 ? DEFAULT_DELIVERY_FEE_KOBO : 0;
+
   const totalKobo = subtotalKobo + deliveryFeeKobo;
 
   return (
@@ -104,6 +129,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearCart,
         totalItemCount,
         subtotalKobo,
+        fulfilmentType,
+        setFulfilmentType,
         deliveryFeeKobo,
         totalKobo,
         isCartOpen,
