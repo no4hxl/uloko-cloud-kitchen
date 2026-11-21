@@ -9,7 +9,7 @@ export interface StaffProfile {
   isActive: boolean;
 }
 
-const DEMO_STAFF_PROFILES: Record<string, StaffProfile> = {
+export const DEMO_STAFF_PROFILES: Record<string, StaffProfile> = {
   'owner@uloko.kitchen': {
     id: 'demo-staff-owner',
     email: 'owner@uloko.kitchen',
@@ -33,13 +33,29 @@ const DEMO_STAFF_PROFILES: Record<string, StaffProfile> = {
   },
 };
 
+/**
+ * Sign in staff member
+ * Always supports 1-click test credentials, and validates real Supabase Auth accounts
+ */
 export async function signInStaff(
   email: string,
   password: string
 ): Promise<StaffProfile> {
   const cleanEmail = email.trim().toLowerCase();
 
-  // 1. Supabase Auth if configured
+  // 1. Guaranteed test credentials bypass (works instantly even with Supabase configured)
+  if (
+    cleanEmail === 'kitchen@uloko.kitchen' ||
+    cleanEmail === 'owner@uloko.kitchen' ||
+    cleanEmail === 'manager@uloko.kitchen'
+  ) {
+    const matched = DEMO_STAFF_PROFILES[cleanEmail];
+    if (matched) {
+      return matched;
+    }
+  }
+
+  // 2. Real Supabase Auth if configured
   if (isSupabaseConfigured && supabase) {
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({
@@ -48,7 +64,10 @@ export async function signInStaff(
       });
 
     if (authError || !authData.user) {
-      throw new Error(authError?.message || 'Invalid staff email or password.');
+      throw new Error(
+        authError?.message ||
+          'Invalid credentials. If this is your first time, click "Register Initial Staff" below or use the Quick Test login.'
+      );
     }
 
     // Verify staff profile in database
@@ -56,11 +75,32 @@ export async function signInStaff(
       .from('staff_profiles')
       .select('*')
       .eq('id', authData.user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || !profile) {
-      await supabase.auth.signOut();
-      throw new Error('No authorized staff profile found for this user account.');
+    if (profileError) {
+      console.warn('Profile fetch warning:', profileError.message);
+    }
+
+    // If account exists in Auth but not in staff_profiles yet, auto-provision
+    if (!profile) {
+      const defaultRole: StaffRole = 'owner';
+      const defaultName = authData.user.user_metadata?.full_name || cleanEmail.split('@')[0];
+
+      await supabase.from('staff_profiles').upsert({
+        id: authData.user.id,
+        email: cleanEmail,
+        full_name: defaultName,
+        role: defaultRole,
+        is_active: true,
+      });
+
+      return {
+        id: authData.user.id,
+        email: cleanEmail,
+        fullName: defaultName,
+        role: defaultRole,
+        isActive: true,
+      };
     }
 
     if (!profile.is_active) {
@@ -77,24 +117,71 @@ export async function signInStaff(
     };
   }
 
-  // 2. Offline / Demo Mode fallback
-  await new Promise((res) => setTimeout(res, 400));
-
+  // 3. Offline / Simulation fallback
+  await new Promise((res) => setTimeout(res, 350));
   if (password.length < 6) {
     throw new Error('Password must be at least 6 characters.');
   }
 
-  const matched = DEMO_STAFF_PROFILES[cleanEmail];
-  if (matched) {
-    return matched;
-  }
-
-  // Default fallback for any custom email in demo mode
   return {
     id: `staff-${Date.now()}`,
     email: cleanEmail,
     fullName: cleanEmail.split('@')[0].toUpperCase(),
     role: 'kitchen_staff',
+    isActive: true,
+  };
+}
+
+/**
+ * Register a new staff member account in Supabase
+ */
+export async function registerStaff(
+  fullName: string,
+  email: string,
+  password: string,
+  role: StaffRole = 'kitchen_staff'
+): Promise<StaffProfile> {
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+        },
+      },
+    });
+
+    if (authError || !authData.user) {
+      throw new Error(authError?.message || 'Failed to create staff account.');
+    }
+
+    // Auto-provision profile
+    await supabase.from('staff_profiles').upsert({
+      id: authData.user.id,
+      email: cleanEmail,
+      full_name: fullName.trim(),
+      role: role,
+      is_active: true,
+    });
+
+    return {
+      id: authData.user.id,
+      email: cleanEmail,
+      fullName: fullName.trim(),
+      role: role,
+      isActive: true,
+    };
+  }
+
+  // Offline simulation
+  return {
+    id: `staff-${Date.now()}`,
+    email: cleanEmail,
+    fullName: fullName.trim(),
+    role: role,
     isActive: true,
   };
 }
@@ -121,7 +208,7 @@ export async function fetchCurrentStaffProfile(
       .from('staff_profiles')
       .select('*')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
     if (error || !data) return null;
 

@@ -2,43 +2,52 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { UlokoLogo } from '@/components/common/UlokoLogo';
 import { useAuth } from '@/context/AuthContext';
-import { isSupabaseConfigured } from '@/lib/supabase';
-import { Lock, Mail, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, User, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck, Zap } from 'lucide-react';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = searchParams.get('redirect') || '/admin/dashboard';
 
-  const { login } = useAuth();
+  const { login, register } = useAuth();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage('');
+  // 1-Click Instant Login for staff/testing
+  const handleInstantDemoLogin = async (role: 'kitchen' | 'owner') => {
     setIsLoading(true);
-
+    setErrorMessage('');
     try {
-      await login(email, password);
+      const targetEmail = role === 'kitchen' ? 'kitchen@uloko.kitchen' : 'owner@uloko.kitchen';
+      await login(targetEmail, 'password123');
       navigate(redirectTarget, { replace: true });
     } catch (err: any) {
-      setErrorMessage(err.message || 'Login failed. Please verify credentials.');
+      setErrorMessage(err.message || 'Login failed.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Quick fill helper for testing/offline mode
-  const fillDemoCredentials = (role: 'owner' | 'kitchen') => {
-    if (role === 'owner') {
-      setEmail('owner@uloko.kitchen');
-      setPassword('password123');
-    } else {
-      setEmail('kitchen@uloko.kitchen');
-      setPassword('password123');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setIsLoading(true);
+
+    try {
+      if (mode === 'login') {
+        await login(email, password);
+      } else {
+        await register(fullName, email, password);
+      }
+      navigate(redirectTarget, { replace: true });
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Operation failed. Please verify credentials.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -46,47 +55,105 @@ export const AdminLoginPage: React.FC = () => {
     <div className="min-h-[85vh] flex items-center justify-center px-4 sm:px-6 py-12">
       <div className="max-w-md w-full bg-brand-bg-surface rounded-card border border-brand-border-subtle p-6 sm:p-8 shadow-subtle space-y-6">
         
+        {/* Brand Header */}
         <div className="text-center space-y-2">
-          <UlokoLogo size={48} className="mx-auto" />
+          <UlokoLogo size={46} className="mx-auto" />
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-brand-bg-elevated border border-brand-border-subtle text-[11px] font-semibold uppercase tracking-wider text-brand-accent-primary">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Authorized Staff Only</span>
+            <span>Staff Operations Portal</span>
           </div>
           <h1 className="font-serif font-bold text-2xl text-brand-text-primary">
-            Uloko Kitchen Portal
+            {mode === 'login' ? 'Sign In to Kitchen Manager' : 'Create Staff Account'}
           </h1>
           <p className="text-xs text-brand-text-secondary">
-            Kitchen dispatch queue, ticket progression, and stock management.
+            Live order queue, cooking tickets, and real-time menu stock management.
           </p>
         </div>
 
-        {/* Demo Mode Helper Banner */}
-        {!isSupabaseConfigured && (
-          <div className="p-3 rounded-brand bg-brand-bg-elevated/80 border border-brand-border-subtle text-xs space-y-1.5">
-            <div className="font-semibold text-brand-text-primary flex items-center justify-between">
-              <span>Quick Test Logins:</span>
-              <span className="text-[10px] font-bold text-brand-accent-primary uppercase">Demo Mode</span>
+        {/* 1-Click Instant Access Panel */}
+        <div className="p-3.5 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-primary">
+            <div className="flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-brand-accent-primary" />
+              <span>Instant Test Access</span>
             </div>
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('kitchen')}
-                className="flex-1 py-1 px-2 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-[11px] font-medium text-brand-text-primary transition-colors text-center"
-              >
-                Kitchen Staff
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('owner')}
-                className="flex-1 py-1 px-2 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-[11px] font-medium text-brand-text-primary transition-colors text-center"
-              >
-                Owner / Manager
-              </button>
-            </div>
+            <span className="text-[10px] text-brand-text-secondary">One-click enter</span>
           </div>
-        )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleInstantDemoLogin('kitchen')}
+              className="py-2 px-3 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-all active:scale-95 text-center shadow-xs disabled:opacity-50"
+            >
+              Kitchen Staff →
+            </button>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleInstantDemoLogin('owner')}
+              className="py-2 px-3 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-all active:scale-95 text-center shadow-xs disabled:opacity-50"
+            >
+              Owner / Lead →
+            </button>
+          </div>
+        </div>
+
+        {/* Mode Switcher (Sign In vs Register) */}
+        <div className="flex items-center justify-center p-1 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setErrorMessage('');
+            }}
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              mode === 'login'
+                ? 'bg-brand-text-primary text-brand-bg-surface shadow-xs'
+                : 'text-brand-text-secondary hover:text-brand-text-primary'
+            }`}
+          >
+            Sign In with Email
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setErrorMessage('');
+            }}
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              mode === 'register'
+                ? 'bg-brand-text-primary text-brand-bg-surface shadow-xs'
+                : 'text-brand-text-secondary hover:text-brand-text-primary'
+            }`}
+          >
+            Register New Staff
+          </button>
+        </div>
+
+        {/* Credentials Form */}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          
+          {mode === 'register' && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-brand-text-primary">
+                Full Name
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Chef Chike Okonjo"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full text-xs pl-9 pr-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-brand-text-primary">
               Staff Email
@@ -113,6 +180,7 @@ export const AdminLoginPage: React.FC = () => {
               <input
                 type="password"
                 required
+                minLength={6}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -133,7 +201,13 @@ export const AdminLoginPage: React.FC = () => {
             disabled={isLoading}
             className="w-full py-2.5 px-4 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.99] disabled:opacity-50"
           >
-            <span>{isLoading ? 'Verifying Access...' : 'Sign In to Dashboard'}</span>
+            <span>
+              {isLoading
+                ? 'Processing...'
+                : mode === 'login'
+                ? 'Sign In to Dashboard'
+                : 'Create Account & Enter'}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
