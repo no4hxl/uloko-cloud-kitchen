@@ -1,17 +1,44 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '@/data/mockData';
+import { fetchCategories, fetchProducts } from '@/services/menuService';
 import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
+import { Category, Product } from '@/types';
 import { Search, Plus, Minus, Sparkles } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { addItem, updateQuantity, getItemQuantity } = useCart();
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Fetch live menu from Supabase if configured
+  useEffect(() => {
+    let isMounted = true;
+    async function loadMenu() {
+      try {
+        const [cats, prods] = await Promise.all([
+          fetchCategories(),
+          fetchProducts(),
+        ]);
+        if (isMounted) {
+          setCategories(cats);
+          setProducts(prods);
+        }
+      } catch (err) {
+        console.warn('Using seeded menu data:', err);
+      }
+    }
+    loadMenu();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Filter products by category and search
   const filteredProducts = useMemo(() => {
-    return INITIAL_PRODUCTS.filter((product) => {
+    return products.filter((product) => {
       const matchesCategory =
         selectedCategory === 'all' || product.categoryId === selectedCategory;
       const matchesSearch =
@@ -19,7 +46,7 @@ export const HomePage: React.FC = () => {
         product.description.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [products, selectedCategory, searchQuery]);
 
   return (
     <div className="min-w-0 pb-24">
@@ -67,7 +94,7 @@ export const HomePage: React.FC = () => {
       {/* Sticky Category Filter Bar */}
       <nav aria-label="Menu categories" className="sticky top-16 z-30 bg-brand-bg-primary/95 backdrop-blur-md border-b border-brand-border-subtle py-3 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {INITIAL_CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const isActive = selectedCategory === cat.slug;
             return (
               <button
@@ -90,7 +117,7 @@ export const HomePage: React.FC = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <div className="flex items-center justify-between mb-6 pb-2 border-b border-brand-border-subtle/50">
           <h2 className="font-serif font-bold text-xl sm:text-2xl text-brand-text-primary">
-            {INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory)?.name || 'Menu'}
+            {categories.find((c) => c.slug === selectedCategory)?.name || 'Menu'}
           </h2>
           <span className="text-xs text-brand-text-secondary tabular-numbers">
             {filteredProducts.length} dish{filteredProducts.length === 1 ? '' : 'es'} available

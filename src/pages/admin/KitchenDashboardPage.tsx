@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { INITIAL_PRODUCTS } from '@/data/mockData';
+import { fetchProducts, toggleProductStock } from '@/services/menuService';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { OrderStatus, Product } from '@/types';
 import {
@@ -73,6 +74,23 @@ export const KitchenDashboardPage: React.FC = () => {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [activeTab, setActiveTab] = useState<'orders' | 'inventory'>('orders');
 
+  // Load products from Supabase if configured
+  useEffect(() => {
+    let isMounted = true;
+    async function load() {
+      try {
+        const prods = await fetchProducts();
+        if (isMounted) setProducts(prods);
+      } catch (err) {
+        console.warn('Using seeded dishes:', err);
+      }
+    }
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Next status stepper transition
   const advanceOrderStatus = (orderId: string) => {
     setOrders((prev) =>
@@ -91,12 +109,20 @@ export const KitchenDashboardPage: React.FC = () => {
   };
 
   // Stock availability toggle
-  const toggleProductStock = (productId: string) => {
+  const handleStockToggle = async (productId: string) => {
+    const targetProduct = products.find((p) => p.id === productId);
+    if (!targetProduct) return;
+
+    const nextState = !targetProduct.isAvailable;
+
+    // Optimistic UI update
     setProducts((prev) =>
       prev.map((p) =>
-        p.id === productId ? { ...p, isAvailable: !p.isAvailable } : p
+        p.id === productId ? { ...p, isAvailable: nextState } : p
       )
     );
+
+    await toggleProductStock(productId, nextState);
   };
 
   // Top KPI calculations
@@ -377,7 +403,7 @@ export const KitchenDashboardPage: React.FC = () => {
 
                   {/* Switch Control */}
                   <button
-                    onClick={() => toggleProductStock(product.id)}
+                    onClick={() => handleStockToggle(product.id)}
                     aria-label={`Toggle stock for ${product.name}`}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                       product.isAvailable ? 'bg-brand-status-success' : 'bg-brand-border-subtle'

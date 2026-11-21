@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '@/context/CartContext';
+import { submitOrder } from '@/services/orderService';
 import { formatKoboToNaira } from '@/utils/formatters';
 import {
   X,
@@ -127,16 +128,23 @@ export const CartDrawer: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      // Standard Uloko non-sequential order number: ULK-YYYYMMDD-XXXX
-      const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const generatedOrderNumber = `ULK-${todayStr}-${randomSuffix}`;
-
-      // Simulate network processing / Supabase RPC insert
-      await new Promise((res) => setTimeout(res, 750));
+      const result = await submitOrder({
+        customerName,
+        customerPhone,
+        fulfilmentType,
+        deliveryAddress:
+          fulfilmentType === 'delivery'
+            ? deliveryAddress
+            : 'Uloko Central Cloud Kitchen Station (Pickup)',
+        deliveryNotes,
+        items,
+        subtotalKobo,
+        deliveryFeeKobo,
+        totalKobo,
+      });
 
       const placedOrder = {
-        orderNumber: generatedOrderNumber,
+        orderNumber: result.orderNumber,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         fulfilmentType,
@@ -147,7 +155,7 @@ export const CartDrawer: React.FC = () => {
         deliveryNotes: deliveryNotes.trim() || undefined,
         subtotalKobo,
         deliveryFeeKobo,
-        totalKobo,
+        totalKobo: result.totalKobo || totalKobo,
         items,
         placedAt: new Date().toISOString(),
       };
@@ -157,9 +165,9 @@ export const CartDrawer: React.FC = () => {
 
       clearCart();
       setIsCartOpen(false);
-      navigate(`/order-confirmed?ref=${generatedOrderNumber}`);
-    } catch {
-      setErrorMessage('Failed to place order. Please try again or use WhatsApp.');
+      navigate(`/order-confirmed?ref=${result.orderNumber}`);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to place order. Please try again or use WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
