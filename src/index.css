@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #DED9C8;
+  --bg-surface: #F5F3EC;
+  --bg-elevated: #EBE7DA;
+  --text-primary: #102412;
+  --text-secondary: #4A5746;
+  --accent-primary: #586B3B;
+  --border-subtle: #C5C0AC;
+  --status-success: #2E6F40;
+  --status-warning: #B87333;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular nums for prices, timers, and metrics */
+.tabular-numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EBE7DA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C5C0AC;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #586B3B;
+}

@@ -1,0 +1,36 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { CartProvider } from '@/context/CartContext';
+import { Navbar } from '@/components/layout/Navbar';
+import { CartDrawer } from '@/components/cart/CartDrawer';
+import { HomePage } from '@/pages/customer/HomePage';
+import { OrderConfirmationPage } from '@/pages/customer/OrderConfirmationPage';
+import { KitchenDashboardPage } from '@/pages/admin/KitchenDashboardPage';
+import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
+
+export const App: React.FC = () => {
+  return (
+    <BrowserRouter>
+      <CartProvider>
+        <div className="min-h-screen flex flex-col bg-brand-bg-primary text-brand-text-primary font-sans">
+          <Navbar />
+          <main className="flex-1">
+            <Routes>
+              {/* Customer Routes */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/order-confirmed" element={<OrderConfirmationPage />} />
+
+              {/* Operations & Staff Routes */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/dashboard" element={<KitchenDashboardPage />} />
+
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+          <CartDrawer />
+        </div>
+      </CartProvider>
+    </BrowserRouter>
+  );
+};

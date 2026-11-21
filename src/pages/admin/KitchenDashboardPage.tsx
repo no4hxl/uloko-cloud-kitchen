@@ -1,0 +1,401 @@
+import React, { useState } from 'react';
+import { INITIAL_PRODUCTS } from '@/data/mockData';
+import { formatKoboToNaira } from '@/utils/formatters';
+import { OrderStatus, Product } from '@/types';
+import {
+  Clock,
+  Utensils,
+  CheckCircle2,
+  DollarSign,
+} from 'lucide-react';
+
+interface MockKitchenOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  zone: string;
+  items: string[];
+  totalKobo: number;
+  status: OrderStatus;
+  timeAgo: string;
+  orderSource: 'website' | 'whatsapp';
+}
+
+const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
+  {
+    id: 'ord-101',
+    orderNumber: 'ULK-20261121-8942',
+    customerName: 'Chiamaka Eze',
+    zone: 'Maitama',
+    items: ['1x Firewood Smoked Goat Jollof', '1x Cold-Pressed Hibiscus Zobo'],
+    totalKobo: 660000,
+    status: 'new',
+    timeAgo: '4 mins ago',
+    orderSource: 'website',
+  },
+  {
+    id: 'ord-102',
+    orderNumber: 'ULK-20261121-8939',
+    customerName: 'Tunde Bakare',
+    zone: 'Wuse II',
+    items: ['2x Artisanal Native Village Rice', '1x Caramelized Sweet Dodo'],
+    totalKobo: 1080000,
+    status: 'cooking',
+    timeAgo: '16 mins ago',
+    orderSource: 'website',
+  },
+  {
+    id: 'ord-103',
+    orderNumber: 'ULK-20261121-8935',
+    customerName: 'Amina Bello',
+    zone: 'Gwarinpa Estate',
+    items: ['1x Wood-Fired Suya Spiced Ram Ribs'],
+    totalKobo: 830000,
+    status: 'ready_for_dispatch',
+    timeAgo: '28 mins ago',
+    orderSource: 'whatsapp',
+  },
+  {
+    id: 'ord-104',
+    orderNumber: 'ULK-20261121-8930',
+    customerName: 'Emeka Nwosu',
+    zone: 'Jabi / Utako',
+    items: ['1x Slow-Simmered Oha Soup & Pounded Yam'],
+    totalKobo: 720000,
+    status: 'out_for_delivery',
+    timeAgo: '38 mins ago',
+    orderSource: 'website',
+  },
+];
+
+export const KitchenDashboardPage: React.FC = () => {
+  const [orders, setOrders] = useState<MockKitchenOrder[]>(INITIAL_KITCHEN_ORDERS);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [activeTab, setActiveTab] = useState<'orders' | 'inventory'>('orders');
+
+  // Next status stepper transition
+  const advanceOrderStatus = (orderId: string) => {
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+
+        let nextStatus: OrderStatus = order.status;
+        if (order.status === 'new') nextStatus = 'cooking';
+        else if (order.status === 'cooking') nextStatus = 'ready_for_dispatch';
+        else if (order.status === 'ready_for_dispatch') nextStatus = 'out_for_delivery';
+        else if (order.status === 'out_for_delivery') nextStatus = 'delivered';
+
+        return { ...order, status: nextStatus };
+      })
+    );
+  };
+
+  // Stock availability toggle
+  const toggleProductStock = (productId: string) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === productId ? { ...p, isAvailable: !p.isAvailable } : p
+      )
+    );
+  };
+
+  // Top KPI calculations
+  const activeOrdersCount = orders.filter(
+    (o) => o.status !== 'delivered' && o.status !== 'cancelled'
+  ).length;
+
+  const todayRevenueKobo = orders.reduce((sum, o) => sum + o.totalKobo, 0);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      
+      {/* Dashboard Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border-subtle pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-brand-status-success animate-pulse" />
+            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-brand-text-primary">
+              Kitchen & Dispatch Operations
+            </h1>
+          </div>
+          <p className="text-xs text-brand-text-secondary mt-1">
+            Realtime cloud kitchen orders, dispatch tracker, and instant stock controls.
+          </p>
+        </div>
+
+        {/* Tab Controls */}
+        <div className="flex items-center gap-2 bg-brand-bg-elevated p-1 rounded-full border border-brand-border-subtle">
+          <button
+            onClick={() => setActiveTab('orders')}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              activeTab === 'orders'
+                ? 'bg-brand-text-primary text-brand-bg-surface'
+                : 'text-brand-text-secondary hover:text-brand-text-primary'
+            }`}
+          >
+            Live Order Queue ({activeOrdersCount})
+          </button>
+          <button
+            onClick={() => setActiveTab('inventory')}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              activeTab === 'inventory'
+                ? 'bg-brand-text-primary text-brand-bg-surface'
+                : 'text-brand-text-secondary hover:text-brand-text-primary'
+            }`}
+          >
+            Quick Stock Toggle
+          </button>
+        </div>
+      </div>
+
+      {/* Top KPI Strip (3 Cards as required by design.MD) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* KPI 1: Active Orders */}
+        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
+              Active Orders
+            </span>
+            <div className="font-serif font-bold text-3xl text-brand-text-primary tabular-numbers">
+              {activeOrdersCount}
+            </div>
+            <span className="text-[11px] text-brand-status-warning font-medium">
+              In kitchen & dispatch
+            </span>
+          </div>
+          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
+            <Utensils className="w-6 h-6" />
+          </div>
+        </div>
+
+        {/* KPI 2: Today's Revenue */}
+        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
+              Today's Revenue
+            </span>
+            <div className="font-serif font-bold text-2xl sm:text-3xl text-brand-text-primary tabular-numbers">
+              {formatKoboToNaira(todayRevenueKobo)}
+            </div>
+            <span className="text-[11px] text-brand-status-success font-medium">
+              4 total orders logged
+            </span>
+          </div>
+          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
+            <DollarSign className="w-6 h-6" />
+          </div>
+        </div>
+
+        {/* KPI 3: Avg Prep Time */}
+        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
+          <div className="space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
+              Avg Prep Time
+            </span>
+            <div className="font-serif font-bold text-3xl text-brand-text-primary tabular-numbers">
+              24 mins
+            </div>
+            <span className="text-[11px] text-brand-status-success font-medium">
+              Within 25–35m target
+            </span>
+          </div>
+          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
+            <Clock className="w-6 h-6" />
+          </div>
+        </div>
+      </div>
+
+      {/* View 1: Live Order Queue */}
+      {activeTab === 'orders' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif font-bold text-lg text-brand-text-primary">
+              Live Order Dispatch Queue
+            </h2>
+            <span className="text-xs text-brand-text-secondary">
+              Click action button on each ticket to advance preparation stage
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {orders.map((order) => {
+              const getBadge = () => {
+                switch (order.status) {
+                  case 'new':
+                    return { label: 'New Order', bg: 'bg-amber-100 text-amber-900 border-amber-300' };
+                  case 'cooking':
+                    return { label: 'In Kitchen', bg: 'bg-orange-100 text-orange-900 border-orange-300' };
+                  case 'ready_for_dispatch':
+                    return { label: 'Ready / Pack', bg: 'bg-blue-100 text-blue-900 border-blue-300' };
+                  case 'out_for_delivery':
+                    return { label: 'With Rider', bg: 'bg-purple-100 text-purple-900 border-purple-300' };
+                  case 'delivered':
+                    return { label: 'Delivered', bg: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+                  default:
+                    return { label: order.status, bg: 'bg-gray-100 text-gray-800 border-gray-300' };
+                }
+              };
+
+              const getNextButtonLabel = () => {
+                switch (order.status) {
+                  case 'new':
+                    return 'Start Cooking →';
+                  case 'cooking':
+                    return 'Pack & Ready →';
+                  case 'ready_for_dispatch':
+                    return 'Dispatch Rider →';
+                  case 'out_for_delivery':
+                    return 'Confirm Delivered ✓';
+                  case 'delivered':
+                    return 'Completed';
+                  default:
+                    return 'Advance';
+                }
+              };
+
+              const badge = getBadge();
+              const isDelivered = order.status === 'delivered';
+
+              return (
+                <div
+                  key={order.id}
+                  className={`p-4 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex flex-col justify-between space-y-3 transition-shadow hover:shadow-subtle ${
+                    isDelivered ? 'opacity-60' : ''
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-brand-text-primary">
+                        {order.orderNumber}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${badge.bg}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </div>
+
+                    <div className="text-xs">
+                      <div className="font-bold text-brand-text-primary">
+                        {order.customerName}
+                      </div>
+                      <div className="text-brand-text-secondary flex items-center justify-between mt-0.5">
+                        <span>Zone: {order.zone}</span>
+                        <span className="tabular-numbers text-[11px]">{order.timeAgo}</span>
+                      </div>
+                    </div>
+
+                    {/* Itemized List */}
+                    <div className="pt-2 border-t border-brand-border-subtle/60 space-y-1">
+                      {order.items.map((it, idx) => (
+                        <div key={idx} className="text-xs text-brand-text-primary font-medium">
+                          {it}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Order Total & Next Action Button */}
+                  <div className="pt-3 border-t border-brand-border-subtle space-y-2">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-brand-text-secondary">Total Due:</span>
+                      <span className="font-bold text-brand-text-primary tabular-numbers">
+                        {formatKoboToNaira(order.totalKobo)}
+                      </span>
+                    </div>
+
+                    {!isDelivered ? (
+                      <button
+                        onClick={() => advanceOrderStatus(order.id)}
+                        className="w-full py-2 px-3 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface text-xs font-semibold transition-transform active:scale-95"
+                      >
+                        {getNextButtonLabel()}
+                      </button>
+                    ) : (
+                      <div className="w-full py-1.5 text-center text-xs text-brand-status-success font-semibold flex items-center justify-center gap-1">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Order Completed</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* View 2: Quick Stock Toggle Panel */}
+      {activeTab === 'inventory' && (
+        <div className="bg-brand-bg-surface rounded-card border border-brand-border-subtle p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-serif font-bold text-xl text-brand-text-primary">
+                Menu Stock Availability
+              </h2>
+              <p className="text-xs text-brand-text-secondary mt-0.5">
+                Toggling an item instantly updates the customer storefront.
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-bg-elevated border border-brand-border-subtle text-brand-text-secondary">
+              {products.filter((p) => p.isAvailable).length} / {products.length} In Stock
+            </span>
+          </div>
+
+          <div className="divide-y divide-brand-border-subtle/60">
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="py-3 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3">
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="w-12 h-12 object-cover rounded-brand border border-brand-border-subtle"
+                  />
+                  <div>
+                    <h3 className="font-serif font-bold text-sm text-brand-text-primary">
+                      {product.name}
+                    </h3>
+                    <p className="text-xs text-brand-accent-primary font-semibold tabular-numbers">
+                      {formatKoboToNaira(product.priceKobo)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`text-xs font-bold ${
+                      product.isAvailable
+                        ? 'text-brand-status-success'
+                        : 'text-red-700'
+                    }`}
+                  >
+                    {product.isAvailable ? 'In Stock' : 'Sold Out'}
+                  </span>
+
+                  {/* Switch Control */}
+                  <button
+                    onClick={() => toggleProductStock(product.id)}
+                    aria-label={`Toggle stock for ${product.name}`}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      product.isAvailable ? 'bg-brand-status-success' : 'bg-brand-border-subtle'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        product.isAvailable ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
