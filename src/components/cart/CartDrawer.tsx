@@ -15,6 +15,7 @@ import {
   MapPin,
   Clock,
   AlertCircle,
+  ImageOff,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -230,11 +231,17 @@ export const CartDrawer: React.FC = () => {
                   key={product.id}
                   className="p-3 rounded-card bg-brand-bg-elevated/40 border border-brand-border-subtle flex gap-3 items-center"
                 >
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="w-16 h-16 object-cover rounded-brand border border-brand-border-subtle flex-shrink-0"
-                  />
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="w-16 h-16 object-cover rounded-brand border border-brand-border-subtle flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-brand bg-brand-bg-surface border border-brand-border-subtle flex-shrink-0 flex items-center justify-center text-brand-text-secondary/60">
+                      <ImageOff className="w-6 h-6" />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <h3 className="text-xs sm:text-sm font-bold text-brand-text-primary truncate">
                       {product.name}

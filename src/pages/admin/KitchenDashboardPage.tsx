@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, Edit3, ImagePlus, LogOut, Plus, X, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Archive, Edit3, ImagePlus, ImageOff, LogOut, Plus, X, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   archiveProduct,
@@ -127,7 +127,7 @@ export const KitchenDashboardPage: React.FC = () => {
       description: form.description.trim(),
       priceKobo: Math.round(priceNaira * 100),
       categoryId: form.categoryId,
-      imageUrl: form.imageUrl.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      imageUrl: form.imageUrl.trim(),
     };
 
     setIsSaving(true);
@@ -189,7 +189,14 @@ export const KitchenDashboardPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {visibleProducts.map((product) => (
             <article key={product.id} className="bg-brand-bg-surface rounded-card border border-brand-border-subtle overflow-hidden">
-              <img src={product.imageUrl} alt={product.name} className="w-full aspect-[4/3] object-cover" />
+              {product.imageUrl ? (
+                <img src={product.imageUrl} alt={product.name} className="w-full aspect-[4/3] object-cover" />
+              ) : (
+                <div className="w-full aspect-[4/3] bg-brand-bg-elevated flex flex-col items-center justify-center text-brand-text-secondary border-b border-brand-border-subtle p-4">
+                  <ImageOff className="w-8 h-8 opacity-40 mb-1" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">No photo provided</span>
+                </div>
+              )}
               <div className="p-4 space-y-3">
                 <div>
                   <h2 className="font-serif font-bold text-lg text-brand-text-primary">{product.name}</h2>

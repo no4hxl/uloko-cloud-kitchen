@@ -4,7 +4,7 @@ import { fetchCategories, fetchProducts } from '@/services/menuService';
 import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { Category, Product } from '@/types';
-import { Search, Plus, Minus, Sparkles, Loader2, UtensilsCrossed } from 'lucide-react';
+import { Search, Plus, Minus, Sparkles, Loader2, UtensilsCrossed, ImageOff } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { addItem, updateQuantity, getItemQuantity } = useCart();
@@ -169,13 +169,39 @@ export const HomePage: React.FC = () => {
                   }`}
                 >
                   {/* Photo Container (4:3) */}
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-bg-elevated">
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-bg-elevated flex items-center justify-center">
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                        onError={(e) => {
+                          // Hide broken img if URL fails to load
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const fallback = e.currentTarget.parentElement?.querySelector('.no-photo-fallback');
+                          if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+
+                    {/* No Photo Sign (shown when imageUrl is empty or when image fails to load) */}
+                    <div
+                      className={`no-photo-fallback w-full h-full flex flex-col items-center justify-center p-6 text-center select-none ${
+                        product.imageUrl ? 'hidden' : 'flex'
+                      }`}
+                    >
+                      <div className="w-12 h-12 rounded-full bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-center mb-2 shadow-subtle">
+                        <ImageOff className="w-5 h-5 text-brand-text-secondary/60" />
+                      </div>
+                      <span className="text-xs font-semibold text-brand-text-primary uppercase tracking-wider">
+                        No photo available
+                      </span>
+                      <span className="text-[11px] text-brand-text-secondary mt-0.5">
+                        Freshly crafted in kitchen
+                      </span>
+                    </div>
+
                     {/* Tags */}
                     {product.tags && product.tags.length > 0 && (
                       <div className="absolute top-3 left-3 flex flex-wrap gap-1">
