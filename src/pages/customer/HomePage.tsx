@@ -22,10 +22,10 @@ export const HomePage: React.FC = () => {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="min-w-0 pb-20">
+    <div className="min-w-0 pb-24">
       
       {/* Compact Editorial Hero */}
-      <section className="bg-brand-bg-elevated border-b border-brand-border-subtle py-8 sm:py-12 px-4 sm:px-6">
+      <section className="bg-brand-bg-elevated border-b border-brand-border-subtle py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs font-semibold text-brand-accent-primary uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
@@ -64,8 +64,8 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Sticky Category Filter Tabs */}
-      <nav aria-label="Menu categories" className="sticky top-16 z-30 bg-brand-bg-primary/95 backdrop-blur-md border-b border-brand-border-subtle py-3 px-4 sm:px-6">
+      {/* Sticky Category Filter Bar */}
+      <nav aria-label="Menu categories" className="sticky top-16 z-30 bg-brand-bg-primary/95 backdrop-blur-md border-b border-brand-border-subtle py-3 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
           {INITIAL_CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.slug;
@@ -86,9 +86,9 @@ export const HomePage: React.FC = () => {
         </div>
       </nav>
 
-      {/* Main Menu Grid */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
-        <div className="flex items-center justify-between mb-6">
+      {/* Main Menu Grid with strict responsive container and column alignment */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <div className="flex items-center justify-between mb-6 pb-2 border-b border-brand-border-subtle/50">
           <h2 className="font-serif font-bold text-xl sm:text-2xl text-brand-text-primary">
             {INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory)?.name || 'Menu'}
           </h2>
@@ -107,7 +107,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {filteredProducts.map((product) => {
               const qty = getItemQuantity(product.id);
               const isAvailable = product.isAvailable;
@@ -115,11 +115,11 @@ export const HomePage: React.FC = () => {
               return (
                 <div
                   key={product.id}
-                  className={`flex flex-col rounded-card bg-brand-bg-surface border border-brand-border-subtle overflow-hidden transition-all duration-200 hover:shadow-subtle ${
+                  className={`flex flex-col h-full rounded-card bg-brand-bg-surface border border-brand-border-subtle overflow-hidden transition-all duration-200 hover:shadow-subtle ${
                     !isAvailable ? 'opacity-70' : ''
                   }`}
                 >
-                  {/* Photo Container */}
+                  {/* Photo Container (4:3) */}
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-bg-elevated">
                     <img
                       src={product.imageUrl}
@@ -154,7 +154,7 @@ export const HomePage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Details */}
+                  {/* Details Container (flex-1 to ensure equal height alignment) */}
                   <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between">
                     <div>
                       <h3 className="font-serif font-bold text-lg text-brand-text-primary leading-snug">
@@ -165,8 +165,8 @@ export const HomePage: React.FC = () => {
                       </p>
                     </div>
 
-                    {/* Price & Add to Bag */}
-                    <div className="pt-4 mt-2 border-t border-brand-border-subtle/60 flex items-center justify-between">
+                    {/* Price & Add to Bag Footer */}
+                    <div className="pt-4 mt-4 border-t border-brand-border-subtle/60 flex items-center justify-between">
                       <div className="font-sans font-bold text-base text-brand-text-primary tabular-numbers">
                         {formatKoboToNaira(product.priceKobo)}
                       </div>
@@ -220,7 +220,7 @@ export const HomePage: React.FC = () => {
       </main>
 
       {/* Trust Footer Banner */}
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 mt-16 pt-8 border-t border-brand-border-subtle">
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-8 border-t border-brand-border-subtle">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center sm:text-left">
           <div className="space-y-1">
             <h4 className="font-serif font-bold text-sm text-brand-text-primary">

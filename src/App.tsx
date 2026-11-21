@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { CartProvider } from '@/context/CartContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { CartDrawer } from '@/components/cart/CartDrawer';
+import { FloatingCartButton } from '@/components/cart/FloatingCartButton';
 import { HomePage } from '@/pages/customer/HomePage';
 import { OrderConfirmationPage } from '@/pages/customer/OrderConfirmationPage';
 import { KitchenDashboardPage } from '@/pages/admin/KitchenDashboardPage';
@@ -12,7 +13,7 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <CartProvider>
-        <div className="min-h-screen flex flex-col bg-brand-bg-primary text-brand-text-primary font-sans">
+        <div className="min-h-screen flex flex-col bg-brand-bg-primary text-brand-text-primary font-sans antialiased">
           <Navbar />
           <main className="flex-1">
             <Routes>
@@ -28,6 +29,11 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
+          
+          {/* Floating Cart Trigger at bottom-right */}
+          <FloatingCartButton />
+
+          {/* Slide-out Cart Drawer */}
           <CartDrawer />
         </div>
       </CartProvider>
