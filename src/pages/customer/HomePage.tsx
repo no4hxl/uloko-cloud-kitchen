@@ -1,22 +1,24 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '@/data/mockData';
+import { Link } from 'react-router-dom';
 import { fetchCategories, fetchProducts } from '@/services/menuService';
 import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { Category, Product } from '@/types';
-import { Search, Plus, Minus, Sparkles } from 'lucide-react';
+import { Search, Plus, Minus, Sparkles, Loader2, UtensilsCrossed } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { addItem, updateQuantity, getItemQuantity } = useCart();
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch live menu from Supabase if configured
+  // Fetch live menu strictly from Supabase database
   useEffect(() => {
     let isMounted = true;
     async function loadMenu() {
+      setIsLoading(true);
       try {
         const [cats, prods] = await Promise.all([
           fetchCategories(),
@@ -27,7 +29,11 @@ export const HomePage: React.FC = () => {
           setProducts(prods);
         }
       } catch (err) {
-        console.warn('Using seeded menu data:', err);
+        console.warn('Failed to load menu from Supabase:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
     loadMenu();
@@ -124,14 +130,30 @@ export const HomePage: React.FC = () => {
           </span>
         </div>
 
-        {filteredProducts.length === 0 ? (
-          <div className="text-center py-16 bg-brand-bg-surface rounded-card border border-brand-border-subtle p-8">
+        {isLoading ? (
+          <div className="py-20 text-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-accent-primary" />
+            <p className="text-sm font-medium text-brand-text-secondary">Loading live dishes from kitchen...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="text-center py-16 bg-brand-bg-surface rounded-card border border-brand-border-subtle p-8 max-w-lg mx-auto">
+            <UtensilsCrossed className="w-10 h-10 text-brand-text-secondary/60 mx-auto mb-3" />
             <p className="font-serif text-lg font-bold text-brand-text-primary mb-1">
-              No dishes found
+              {products.length === 0 ? 'No dishes in the kitchen yet' : 'No dishes found'}
             </p>
-            <p className="text-xs text-brand-text-secondary">
-              Try adjusting your search query or switching categories.
+            <p className="text-xs text-brand-text-secondary leading-relaxed mb-4">
+              {products.length === 0
+                ? 'Your live Supabase database is connected with 0 dishes. Open the staff portal to create your first delicious dish.'
+                : 'Try adjusting your search query or switching categories.'}
             </p>
+            {products.length === 0 && (
+              <Link
+                to="/admin/dashboard"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-text-primary text-brand-bg-surface text-xs font-semibold hover:bg-black transition-colors"
+              >
+                Go to Kitchen Portal to Add Dish →
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">

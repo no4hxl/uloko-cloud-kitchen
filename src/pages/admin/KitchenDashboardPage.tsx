@@ -1,583 +1,288 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { INITIAL_PRODUCTS } from '@/data/mockData';
-import { fetchProducts, toggleProductStock } from '@/services/menuService';
-import {
-  fetchLiveOrders,
-  updateOrderStatus,
-  subscribeToOrders,
-  LiveKitchenOrder,
-} from '@/services/orderService';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Archive, Edit3, ImagePlus, LogOut, Plus, X, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { formatKoboToNaira } from '@/utils/formatters';
-import { playKitchenBellChime } from '@/utils/sound';
-import { ManualOrderModal } from '@/components/admin/ManualOrderModal';
-import { OrderStatus, Product } from '@/types';
 import {
-  Clock,
-  Utensils,
-  CheckCircle2,
-  DollarSign,
-  LogOut,
-  User,
-  PlusCircle,
-  Search,
-  MessageSquare,
-  Globe,
-  PhoneCall,
-  Volume2,
-  RefreshCw,
-  MapPin,
-  Store,
-} from 'lucide-react';
+  archiveProduct,
+  createProduct,
+  fetchCategories,
+  fetchProducts,
+  toggleProductStock,
+  ProductInput,
+  updateProduct,
+} from '@/services/menuService';
+import { Category, Product } from '@/types';
+import { formatKoboToNaira } from '@/utils/formatters';
+
+type ProductForm = {
+  name: string;
+  description: string;
+  priceNaira: string;
+  categoryId: string;
+  imageUrl: string;
+};
+
+const emptyForm: ProductForm = {
+  name: '',
+  description: '',
+  priceNaira: '',
+  categoryId: '',
+  imageUrl: '',
+};
+
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function formFromProduct(product: Product): ProductForm {
+  return {
+    name: product.name,
+    description: product.description,
+    priceNaira: String(product.priceKobo / 100),
+    categoryId: product.categoryId,
+    imageUrl: product.imageUrl,
+  };
+}
 
 export const KitchenDashboardPage: React.FC = () => {
   const { staff, logout } = useAuth();
-  const [orders, setOrders] = useState<LiveKitchenOrder[]>([]);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory'>('orders');
-  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
-  const [isLoadingOrders, setIsLoadingOrders] = useState(true);
-  const [isSoundMuted, setIsSoundMuted] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [form, setForm] = useState<ProductForm>(emptyForm);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Track previous order count to chime only on genuine new incoming orders
-  const prevOrderCountRef = useRef<number>(0);
-
-  // Load orders and menu products
-  const loadDashboardData = async () => {
-    setIsLoadingOrders(true);
+  const loadMenu = async () => {
+    setIsLoading(true);
+    setErrorMessage('');
     try {
-      const [fetchedOrders, fetchedProducts] = await Promise.all([
-        fetchLiveOrders(),
-        fetchProducts(),
-      ]);
-
-      setOrders(fetchedOrders);
-      setProducts(fetchedProducts);
-      prevOrderCountRef.current = fetchedOrders.length;
-    } catch (err) {
-      console.warn('Dashboard data fetch error:', err);
+      const [loadedProducts, loadedCategories] = await Promise.all([fetchProducts(), fetchCategories()]);
+      setProducts(loadedProducts);
+      setCategories(loadedCategories.filter((category) => category.slug !== 'all'));
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not load the menu.');
     } finally {
-      setIsLoadingOrders(false);
+      setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    loadDashboardData();
+    loadMenu();
+  }, []);
 
-    // Realtime Supabase Subscription
-    const unsubscribe = subscribeToOrders(() => {
-      // Re-fetch orders when database table changes
-      fetchLiveOrders().then((latestOrders) => {
-        // If a new ticket was added, ring the kitchen bell!
-        if (latestOrders.length > prevOrderCountRef.current) {
-          if (!isSoundMuted) {
-            playKitchenBellChime();
-          }
-        }
-        prevOrderCountRef.current = latestOrders.length;
-        setOrders(latestOrders);
-      });
-    });
+  const visibleProducts = useMemo(() => products.filter((product) => !product.isArchived), [products]);
 
-    return () => {
-      unsubscribe();
+  const openCreateEditor = () => {
+    setEditingProduct(null);
+    setForm({ ...emptyForm, categoryId: categories[0]?.id || '' });
+    setErrorMessage('');
+    setIsEditorOpen(true);
+  };
+
+  const openEditEditor = (product: Product) => {
+    setEditingProduct(product);
+    setForm(formFromProduct(product));
+    setErrorMessage('');
+    setIsEditorOpen(true);
+  };
+
+  const closeEditor = () => {
+    if (isSaving) return;
+    setIsEditorOpen(false);
+    setEditingProduct(null);
+    setForm(emptyForm);
+  };
+
+  const handleToggleStock = async (product: Product) => {
+    const nextState = !product.isAvailable;
+    try {
+      await toggleProductStock(product.id, nextState);
+      setProducts((current) =>
+        current.map((item) => (item.id === product.id ? { ...item, isAvailable: nextState } : item))
+      );
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not update stock status.');
+    }
+  };
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMessage('');
+
+    const priceNaira = Number(form.priceNaira);
+    if (!form.name.trim() || !form.description.trim() || !form.categoryId) {
+      setErrorMessage('Please fill in the dish name, description, and category.');
+      return;
+    }
+    if (!Number.isFinite(priceNaira) || priceNaira < 0) {
+      setErrorMessage('Please enter a valid price.');
+      return;
+    }
+
+    const input: ProductInput = {
+      name: form.name.trim(),
+      slug: slugify(form.name),
+      description: form.description.trim(),
+      priceKobo: Math.round(priceNaira * 100),
+      categoryId: form.categoryId,
+      imageUrl: form.imageUrl.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
     };
-  }, [isSoundMuted]);
 
-  // Status progression action
-  const handleAdvanceStatus = async (order: LiveKitchenOrder) => {
-    let nextStatus: OrderStatus = order.status;
-    if (order.status === 'new') nextStatus = 'cooking';
-    else if (order.status === 'cooking') nextStatus = 'ready_for_dispatch';
-    else if (order.status === 'ready_for_dispatch') nextStatus = 'out_for_delivery';
-    else if (order.status === 'out_for_delivery') nextStatus = 'delivered';
-
-    // Optimistic UI update
-    setOrders((prev) =>
-      prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o))
-    );
-
-    await updateOrderStatus(order.id, order.status, nextStatus, staff?.id);
-  };
-
-  // Stock availability toggle
-  const handleStockToggle = async (productId: string) => {
-    const targetProduct = products.find((p) => p.id === productId);
-    if (!targetProduct) return;
-
-    const nextState = !targetProduct.isAvailable;
-
-    setProducts((prev) =>
-      prev.map((p) => (p.id === productId ? { ...p, isAvailable: nextState } : p))
-    );
-
-    await toggleProductStock(productId, nextState);
-  };
-
-  // Filtered orders list
-  const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
-      const q = searchQuery.toLowerCase();
-      const matchesSearch =
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.customerName.toLowerCase().includes(q) ||
-        o.customerPhone.includes(q) ||
-        o.deliveryAddress.toLowerCase().includes(q);
-      return matchesStatus && matchesSearch;
-    });
-  }, [orders, statusFilter, searchQuery]);
-
-  // Live KPI metrics
-  const activeOrdersCount = orders.filter(
-    (o) => o.status !== 'delivered' && o.status !== 'cancelled'
-  ).length;
-
-  const todayRevenueKobo = orders
-    .filter((o) => o.status !== 'cancelled')
-    .reduce((sum, o) => sum + o.totalKobo, 0);
-
-  const getSourceIcon = (source: string) => {
-    switch (source) {
-      case 'whatsapp':
-        return (
-          <span title="Source: WhatsApp">
-            <MessageSquare className="w-3.5 h-3.5 text-emerald-700" />
-          </span>
-        );
-      case 'phone':
-        return (
-          <span title="Source: Phone Call">
-            <PhoneCall className="w-3.5 h-3.5 text-blue-700" />
-          </span>
-        );
-      default:
-        return (
-          <span title="Source: Website">
-            <Globe className="w-3.5 h-3.5 text-brand-text-secondary" />
-          </span>
-        );
+    setIsSaving(true);
+    try {
+      if (editingProduct) {
+        const updated = await updateProduct(editingProduct.id, input);
+        setProducts((current) => current.map((product) => (product.id === updated.id ? updated : product)));
+      } else {
+        const created = await createProduct(input);
+        setProducts((current) => [created, ...current]);
+      }
+      closeEditor();
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not save the dish.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const getBadge = (status: OrderStatus) => {
-    switch (status) {
-      case 'new':
-        return { label: 'New Ticket', bg: 'bg-amber-100 text-amber-900 border-amber-300' };
-      case 'cooking':
-        return { label: 'Cooking', bg: 'bg-orange-100 text-orange-900 border-orange-300' };
-      case 'ready_for_dispatch':
-        return { label: 'Pack & Ready', bg: 'bg-blue-100 text-blue-900 border-blue-300' };
-      case 'out_for_delivery':
-        return { label: 'With Rider', bg: 'bg-purple-100 text-purple-900 border-purple-300' };
-      case 'delivered':
-        return { label: 'Delivered', bg: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
-      case 'cancelled':
-        return { label: 'Cancelled', bg: 'bg-gray-100 text-gray-800 border-gray-300' };
-      default:
-        return { label: status, bg: 'bg-gray-100 text-gray-800 border-gray-300' };
-    }
-  };
-
-  const getButtonLabel = (status: OrderStatus, fulfilment: string) => {
-    switch (status) {
-      case 'new':
-        return 'Start Cooking →';
-      case 'cooking':
-        return fulfilment === 'pickup' ? 'Ready for Pickup →' : 'Pack & Ready →';
-      case 'ready_for_dispatch':
-        return fulfilment === 'pickup' ? 'Confirm Handed Over ✓' : 'Dispatch Rider →';
-      case 'out_for_delivery':
-        return 'Confirm Delivered ✓';
-      default:
-        return 'Completed';
+  const handleArchive = async (product: Product) => {
+    if (!window.confirm(`Archive "${product.name}"? It will disappear from the customer menu.`)) return;
+    setErrorMessage('');
+    try {
+      await archiveProduct(product.id);
+      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, isArchived: true } : item));
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not archive the dish.');
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      
-      {/* Dashboard Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border-subtle pb-4">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-brand-status-success animate-pulse" />
-            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-brand-text-primary">
-              Kitchen Dispatch Command
-            </h1>
-          </div>
-          <p className="text-xs text-brand-text-secondary mt-1">
-            Realtime orders from website, WhatsApp and phone calls with live PostgreSQL sync.
-          </p>
+          <h1 className="font-serif font-bold text-3xl text-brand-text-primary">Menu</h1>
+          <p className="text-sm text-brand-text-secondary mt-1">Add, edit, or archive the dishes customers can order.</p>
         </div>
-
-        {/* Tab Controls & Staff Profile */}
-        <div className="flex flex-wrap items-center gap-2">
-          {staff && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs">
-              <User className="w-3.5 h-3.5 text-brand-accent-primary" />
-              <span className="font-semibold text-brand-text-primary">{staff.fullName}</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-bg-elevated text-brand-accent-primary border border-brand-border-subtle">
-                {staff.role.replace('_', ' ')}
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1 bg-brand-bg-elevated p-1 rounded-full border border-brand-border-subtle">
-            <button
-              onClick={() => setActiveTab('orders')}
-              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'orders'
-                  ? 'bg-brand-text-primary text-brand-bg-surface'
-                  : 'text-brand-text-secondary hover:text-brand-text-primary'
-              }`}
-            >
-              Live Queue ({activeOrdersCount})
-            </button>
-            <button
-              onClick={() => setActiveTab('inventory')}
-              className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'inventory'
-                  ? 'bg-brand-text-primary text-brand-bg-surface'
-                  : 'text-brand-text-secondary hover:text-brand-text-primary'
-              }`}
-            >
-              Stock Toggle
-            </button>
-          </div>
-
-          <button
-            onClick={logout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-surface hover:bg-brand-bg-elevated border border-brand-border-subtle text-xs font-medium text-brand-text-secondary hover:text-red-700 transition-colors"
-            title="Sign out of staff dashboard"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+        <div className="flex items-center gap-3">
+          {staff && <span className="hidden sm:inline text-xs text-brand-text-secondary">{staff.fullName}</span>}
+          <button onClick={logout} className="flex items-center gap-1.5 px-3 py-2 rounded-brand border border-brand-border-subtle text-xs font-semibold text-brand-text-secondary hover:text-brand-text-primary">
+            <LogOut className="w-3.5 h-3.5" /> Sign out
+          </button>
+          <button onClick={openCreateEditor} className="flex items-center gap-1.5 px-4 py-2 rounded-brand bg-brand-text-primary text-brand-bg-surface text-sm font-semibold hover:bg-black">
+            <Plus className="w-4 h-4" /> Add dish
           </button>
         </div>
       </div>
 
-      {/* Top KPI Strip (3 Cards as required by design.MD) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* KPI 1: Active Orders */}
-        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
-              Active In Kitchen
-            </span>
-            <div className="font-serif font-bold text-3xl text-brand-text-primary tabular-numbers">
-              {activeOrdersCount}
-            </div>
-            <span className="text-[11px] text-brand-status-warning font-medium">
-              Needs prep & dispatch
-            </span>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
-            <Utensils className="w-6 h-6" />
-          </div>
+      {errorMessage && <div className="p-3 rounded-brand bg-red-50 border border-red-200 text-sm text-red-800">{errorMessage}</div>}
+
+      {isLoading ? (
+        <div className="p-12 text-center text-sm text-brand-text-secondary">Loading menu...</div>
+      ) : visibleProducts.length === 0 ? (
+        <div className="p-12 text-center bg-brand-bg-surface rounded-card border border-brand-border-subtle">
+          <p className="font-serif font-bold text-lg text-brand-text-primary">No dishes yet</p>
+          <p className="text-sm text-brand-text-secondary mt-1">Add your first dish to start building the menu.</p>
         </div>
-
-        {/* KPI 2: Today's Revenue */}
-        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
-              Today's Gross Sales
-            </span>
-            <div className="font-serif font-bold text-2xl sm:text-3xl text-brand-text-primary tabular-numbers">
-              {formatKoboToNaira(todayRevenueKobo)}
-            </div>
-            <span className="text-[11px] text-brand-status-success font-medium">
-              {orders.length} total orders recorded
-            </span>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
-            <DollarSign className="w-6 h-6" />
-          </div>
-        </div>
-
-        {/* KPI 3: Avg Prep Time */}
-        <div className="p-4 sm:p-5 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">
-              Target Prep Window
-            </span>
-            <div className="font-serif font-bold text-3xl text-brand-text-primary tabular-numbers">
-              20–35m
-            </div>
-            <span className="text-[11px] text-brand-status-success font-medium">
-              Within cloud kitchen SLA
-            </span>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-brand-bg-elevated flex items-center justify-center text-brand-accent-primary">
-            <Clock className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
-
-      {/* View 1: Live Order Queue */}
-      {activeTab === 'orders' && (
-        <div className="space-y-4">
-          
-          {/* Action Bar: Filters + Search + Manual Entry */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            
-            {/* Status Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-              {[
-                { id: 'all', label: 'All Tickets' },
-                { id: 'new', label: 'New' },
-                { id: 'cooking', label: 'Cooking' },
-                { id: 'ready_for_dispatch', label: 'Ready' },
-                { id: 'out_for_delivery', label: 'Out with Rider' },
-                { id: 'delivered', label: 'Delivered' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setStatusFilter(tab.id as any)}
-                  className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                    statusFilter === tab.id
-                      ? 'bg-brand-text-primary text-brand-bg-surface'
-                      : 'bg-brand-bg-surface hover:bg-brand-bg-elevated text-brand-text-secondary border border-brand-border-subtle'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Right Tools: Search, Refresh, Sound & Manual Order */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:w-60">
-                <Search className="w-3.5 h-3.5 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search order #, customer, phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-text-primary"
-                />
-              </div>
-
-              <button
-                onClick={loadDashboardData}
-                className="p-1.5 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-                title="Refresh order queue"
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoadingOrders ? 'animate-spin' : ''}`} />
-              </button>
-
-              <button
-                onClick={() => setIsSoundMuted(!isSoundMuted)}
-                className={`p-1.5 rounded-full border border-brand-border-subtle transition-colors ${
-                  isSoundMuted
-                    ? 'bg-brand-bg-surface text-gray-400'
-                    : 'bg-brand-bg-elevated text-brand-accent-primary'
-                }`}
-                title={isSoundMuted ? 'Kitchen sound muted' : 'Kitchen chime active'}
-              >
-                <Volume2 className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setIsManualModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-text-primary hover:bg-black text-brand-bg-surface text-xs font-semibold transition-all active:scale-95 shadow-sm whitespace-nowrap"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>+ Log Offline Order</span>
-              </button>
-            </div>
-
-          </div>
-
-          {/* Ticket Grid */}
-          {filteredOrders.length === 0 ? (
-            <div className="p-12 text-center bg-brand-bg-surface rounded-card border border-brand-border-subtle space-y-1">
-              <p className="font-serif font-bold text-base text-brand-text-primary">
-                No orders match your filter
-              </p>
-              <p className="text-xs text-brand-text-secondary">
-                Orders placed by customers on the storefront or logged manually will appear here in real time.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {filteredOrders.map((order) => {
-                const badge = getBadge(order.status);
-                const isDelivered = order.status === 'delivered';
-                const isCancelled = order.status === 'cancelled';
-
-                return (
-                  <div
-                    key={order.id}
-                    className={`p-4 rounded-card bg-brand-bg-surface border border-brand-border-subtle flex flex-col justify-between space-y-3 transition-shadow hover:shadow-subtle ${
-                      isDelivered ? 'opacity-65' : ''
-                    } ${order.status === 'new' ? 'ring-2 ring-brand-status-warning/40' : ''}`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-1">
-                        <div className="flex items-center gap-1.5">
-                          {getSourceIcon(order.orderSource)}
-                          <span className="font-mono text-xs font-bold text-brand-text-primary">
-                            {order.orderNumber}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${badge.bg}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </div>
-
-                      <div className="text-xs">
-                        <div className="font-bold text-brand-text-primary flex items-center justify-between">
-                          <span>{order.customerName}</span>
-                          <span className="text-[11px] font-normal text-brand-text-secondary">
-                            {order.customerPhone}
-                          </span>
-                        </div>
-                        <div className="text-brand-text-secondary flex items-center gap-1 mt-1 text-[11px]">
-                          {order.fulfilmentType === 'pickup' ? (
-                            <Store className="w-3 h-3 text-brand-accent-primary flex-shrink-0" />
-                          ) : (
-                            <MapPin className="w-3 h-3 text-brand-accent-primary flex-shrink-0" />
-                          )}
-                          <span className="truncate">{order.deliveryAddress}</span>
-                        </div>
-                      </div>
-
-                      {/* Itemized List */}
-                      <div className="pt-2 border-t border-brand-border-subtle/60 space-y-1">
-                        {order.items.map((it) => (
-                          <div key={it.id} className="text-xs text-brand-text-primary font-medium flex justify-between">
-                            <span>{it.quantity}x {it.productName}</span>
-                            <span className="tabular-numbers text-[11px] text-brand-text-secondary">
-                              {formatKoboToNaira(it.unitPriceKobo * it.quantity)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {order.deliveryNotes && (
-                        <div className="p-2 rounded bg-brand-bg-elevated/60 text-[11px] text-brand-text-secondary italic">
-                          "{order.deliveryNotes}"
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Order Total & Next Action Button */}
-                    <div className="pt-3 border-t border-brand-border-subtle space-y-2">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-brand-text-secondary">
-                          {order.fulfilmentType === 'delivery' ? 'Total (Inc. Deliv):' : 'Total (Pickup):'}
-                        </span>
-                        <span className="font-bold text-brand-text-primary tabular-numbers">
-                          {formatKoboToNaira(order.totalKobo)}
-                        </span>
-                      </div>
-
-                      {!isDelivered && !isCancelled ? (
-                        <button
-                          onClick={() => handleAdvanceStatus(order)}
-                          className="w-full py-2 px-3 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface text-xs font-semibold transition-transform active:scale-95"
-                        >
-                          {getButtonLabel(order.status, order.fulfilmentType)}
-                        </button>
-                      ) : (
-                        <div className="w-full py-1.5 text-center text-xs text-brand-status-success font-semibold flex items-center justify-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>{isCancelled ? 'Order Cancelled' : 'Completed'}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* View 2: Quick Stock Toggle Panel */}
-      {activeTab === 'inventory' && (
-        <div className="bg-brand-bg-surface rounded-card border border-brand-border-subtle p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif font-bold text-xl text-brand-text-primary">
-                Menu Stock Availability
-              </h2>
-              <p className="text-xs text-brand-text-secondary mt-0.5">
-                Toggling a dish immediately marks it as Sold Out on customer screens.
-              </p>
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-bg-elevated border border-brand-border-subtle text-brand-text-secondary">
-              {products.filter((p) => p.isAvailable).length} / {products.length} In Stock
-            </span>
-          </div>
-
-          <div className="divide-y divide-brand-border-subtle/60">
-            {products.map((product) => (
-              <div
-                key={product.id}
-                className="py-3 flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="w-12 h-12 object-cover rounded-brand border border-brand-border-subtle"
-                  />
-                  <div>
-                    <h3 className="font-serif font-bold text-sm text-brand-text-primary">
-                      {product.name}
-                    </h3>
-                    <p className="text-xs text-brand-accent-primary font-semibold tabular-numbers">
-                      {formatKoboToNaira(product.priceKobo)}
-                    </p>
-                  </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleProducts.map((product) => (
+            <article key={product.id} className="bg-brand-bg-surface rounded-card border border-brand-border-subtle overflow-hidden">
+              <img src={product.imageUrl} alt={product.name} className="w-full aspect-[4/3] object-cover" />
+              <div className="p-4 space-y-3">
+                <div>
+                  <h2 className="font-serif font-bold text-lg text-brand-text-primary">{product.name}</h2>
+                  <p className="text-sm text-brand-text-secondary line-clamp-2 mt-1">{product.description}</p>
                 </div>
-
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`text-xs font-bold ${
-                      product.isAvailable
-                        ? 'text-brand-status-success'
-                        : 'text-red-700'
-                    }`}
-                  >
-                    {product.isAvailable ? 'In Stock' : 'Sold Out'}
-                  </span>
-
-                  {/* Switch Control */}
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-brand-accent-primary tabular-nums">{formatKoboToNaira(product.priceKobo)}</span>
                   <button
-                    onClick={() => handleStockToggle(product.id)}
-                    aria-label={`Toggle stock for ${product.name}`}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      product.isAvailable ? 'bg-brand-status-success' : 'bg-brand-border-subtle'
+                    type="button"
+                    onClick={() => handleToggleStock(product)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                      product.isAvailable
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
                     }`}
+                    title="Click to toggle availability"
                   >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        product.isAvailable ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
+                    {product.isAvailable ? (
+                      <>
+                        <ToggleRight className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>In Stock</span>
+                      </>
+                    ) : (
+                      <>
+                        <ToggleLeft className="w-3.5 h-3.5 text-red-600" />
+                        <span>Sold Out</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button onClick={() => openEditEditor(product)} className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-brand-border-subtle text-xs font-semibold text-brand-text-primary hover:bg-brand-bg-elevated">
+                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button onClick={() => handleArchive(product)} className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50">
+                    <Archive className="w-3.5 h-3.5" /> Archive
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
+            </article>
+          ))}
         </div>
       )}
 
-      {/* Manual Order Creation Modal */}
-      <ManualOrderModal
-        isOpen={isManualModalOpen}
-        onClose={() => setIsManualModalOpen(false)}
-        products={products}
-        onOrderCreated={loadDashboardData}
-      />
+      {isEditorOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-brand-bg-surface rounded-card border border-brand-border-subtle shadow-drawer">
+            <div className="flex items-center justify-between p-5 border-b border-brand-border-subtle">
+              <h2 className="font-serif font-bold text-xl text-brand-text-primary">{editingProduct ? 'Edit dish' : 'Add dish'}</h2>
+              <button onClick={closeEditor} className="p-1 text-brand-text-secondary hover:text-brand-text-primary" aria-label="Close"><X className="w-5 h-5" /></button>
+            </div>
 
+            <form onSubmit={handleSave} className="p-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-brand-text-primary">Dish name</label>
+                <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="w-full px-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle text-sm focus:outline-none focus:border-brand-text-primary" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-brand-text-primary">Price (₦)</label>
+                  <input required type="number" min="0" step="0.01" value={form.priceNaira} onChange={(event) => setForm({ ...form, priceNaira: event.target.value })} className="w-full px-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle text-sm focus:outline-none focus:border-brand-text-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-brand-text-primary">Category</label>
+                  <select required value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })} className="w-full px-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle text-sm focus:outline-none focus:border-brand-text-primary">
+                    <option value="">Select category</option>
+                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-brand-text-primary">Description</label>
+                <textarea required rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="w-full px-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle text-sm resize-y focus:outline-none focus:border-brand-text-primary" />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-brand-text-primary">Image URL <span className="font-normal text-brand-text-secondary">(optional)</span></label>
+                <div className="relative">
+                  <ImagePlus className="w-4 h-4 text-brand-text-secondary absolute left-3 top-3" />
+                  <input type="url" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} placeholder="https://..." className="w-full pl-9 pr-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle text-sm focus:outline-none focus:border-brand-text-primary" />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={closeEditor} className="px-4 py-2.5 rounded-brand border border-brand-border-subtle text-sm font-semibold text-brand-text-secondary">Cancel</button>
+                <button type="submit" disabled={isSaving} className="px-5 py-2.5 rounded-brand bg-brand-text-primary text-brand-bg-surface text-sm font-semibold disabled:opacity-50">{isSaving ? 'Saving...' : editingProduct ? 'Save changes' : 'Create dish'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

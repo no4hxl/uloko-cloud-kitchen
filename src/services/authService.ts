@@ -43,19 +43,8 @@ export async function signInStaff(
 ): Promise<StaffProfile> {
   const cleanEmail = email.trim().toLowerCase();
 
-  // 1. Guaranteed test credentials bypass (works instantly even with Supabase configured)
-  if (
-    cleanEmail === 'kitchen@uloko.kitchen' ||
-    cleanEmail === 'owner@uloko.kitchen' ||
-    cleanEmail === 'manager@uloko.kitchen'
-  ) {
-    const matched = DEMO_STAFF_PROFILES[cleanEmail];
-    if (matched) {
-      return matched;
-    }
-  }
-
-  // 2. Real Supabase Auth if configured
+  // Use real Supabase Auth whenever the app is connected to Supabase.
+  // A fake local profile cannot pass Supabase RLS because it has no Auth session.
   if (isSupabaseConfigured && supabase) {
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({
@@ -117,7 +106,7 @@ export async function signInStaff(
     };
   }
 
-  // 3. Offline / Simulation fallback
+  // Offline / Simulation fallback
   await new Promise((res) => setTimeout(res, 350));
   if (password.length < 6) {
     throw new Error('Password must be at least 6 characters.');

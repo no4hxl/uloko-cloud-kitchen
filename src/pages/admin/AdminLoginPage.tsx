@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { UlokoLogo } from '@/components/common/UlokoLogo';
 import { useAuth } from '@/context/AuthContext';
-import { Lock, Mail, User, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck, Zap } from 'lucide-react';
+import { Lock, Mail, User, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -16,21 +16,6 @@ export const AdminLoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-
-  // 1-Click Instant Login for staff/testing
-  const handleInstantDemoLogin = async (role: 'kitchen' | 'owner') => {
-    setIsLoading(true);
-    setErrorMessage('');
-    try {
-      const targetEmail = role === 'kitchen' ? 'kitchen@uloko.kitchen' : 'owner@uloko.kitchen';
-      await login(targetEmail, 'password123');
-      navigate(redirectTarget, { replace: true });
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Login failed.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,41 +48,11 @@ export const AdminLoginPage: React.FC = () => {
             <span>Staff Operations Portal</span>
           </div>
           <h1 className="font-serif font-bold text-2xl text-brand-text-primary">
-            {mode === 'login' ? 'Sign In to Kitchen Manager' : 'Create Staff Account'}
+            {mode === 'login' ? 'Admin sign in' : 'Create admin account'}
           </h1>
           <p className="text-xs text-brand-text-secondary">
-            Live order queue, cooking tickets, and real-time menu stock management.
+            Manage the Uloko menu and orders.
           </p>
-        </div>
-
-        {/* 1-Click Instant Access Panel */}
-        <div className="p-3.5 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-brand-text-primary">
-            <div className="flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-brand-accent-primary" />
-              <span>Instant Test Access</span>
-            </div>
-            <span className="text-[10px] text-brand-text-secondary">One-click enter</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleInstantDemoLogin('kitchen')}
-              className="py-2 px-3 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-all active:scale-95 text-center shadow-xs disabled:opacity-50"
-            >
-              Kitchen Staff →
-            </button>
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleInstantDemoLogin('owner')}
-              className="py-2 px-3 rounded-md bg-brand-bg-surface hover:bg-white border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-all active:scale-95 text-center shadow-xs disabled:opacity-50"
-            >
-              Owner / Lead →
-            </button>
-          </div>
         </div>
 
         {/* Mode Switcher (Sign In vs Register) */}
@@ -114,7 +69,7 @@ export const AdminLoginPage: React.FC = () => {
                 : 'text-brand-text-secondary hover:text-brand-text-primary'
             }`}
           >
-            Sign In with Email
+            Sign In
           </button>
           <button
             type="button"
@@ -128,7 +83,7 @@ export const AdminLoginPage: React.FC = () => {
                 : 'text-brand-text-secondary hover:text-brand-text-primary'
             }`}
           >
-            Register New Staff
+            Create Admin
           </button>
         </div>
 
@@ -205,8 +160,8 @@ export const AdminLoginPage: React.FC = () => {
               {isLoading
                 ? 'Processing...'
                 : mode === 'login'
-                ? 'Sign In to Dashboard'
-                : 'Create Account & Enter'}
+                ? 'Sign In'
+                : 'Create Admin Account'}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>

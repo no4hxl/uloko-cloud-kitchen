@@ -43,78 +43,8 @@ export interface LiveKitchenOrder {
   }>;
 }
 
-export const FALLBACK_KITCHEN_ORDERS: LiveKitchenOrder[] = [
-  {
-    id: 'ord-101',
-    orderNumber: 'ULK-20261121-8942',
-    customerName: 'Chiamaka Eze',
-    customerPhone: '08031234567',
-    deliveryAddress: '14 Adetokunbo Ademola Crescent',
-    fulfilmentType: 'delivery',
-    orderSource: 'website',
-    status: 'new',
-    subtotalKobo: 520000 + 140000,
-    deliveryFeeKobo: 100000,
-    totalKobo: 760000,
-    createdAt: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
-    items: [
-      { id: 'item-1', productName: 'Firewood Smoked Goat Jollof', unitPriceKobo: 520000, quantity: 1 },
-      { id: 'item-2', productName: 'Cold-Pressed Hibiscus Zobo', unitPriceKobo: 140000, quantity: 1 },
-    ],
-  },
-  {
-    id: 'ord-102',
-    orderNumber: 'ULK-20261121-8939',
-    customerName: 'Tunde Bakare',
-    customerPhone: '08129876543',
-    deliveryAddress: 'Block B, Silverbird Galleria Way',
-    fulfilmentType: 'delivery',
-    orderSource: 'website',
-    status: 'cooking',
-    subtotalKobo: 960000 + 120000,
-    deliveryFeeKobo: 100000,
-    totalKobo: 1180000,
-    createdAt: new Date(Date.now() - 16 * 60 * 1000).toISOString(),
-    items: [
-      { id: 'item-3', productName: 'Artisanal Native Village Rice', unitPriceKobo: 480000, quantity: 2 },
-      { id: 'item-4', productName: 'Caramelized Sweet Dodo', unitPriceKobo: 120000, quantity: 1 },
-    ],
-  },
-  {
-    id: 'ord-103',
-    orderNumber: 'ULK-20261121-8935',
-    customerName: 'Amina Bello',
-    customerPhone: '09087654321',
-    deliveryAddress: 'Uloko Central Kitchen Hub (Pickup)',
-    fulfilmentType: 'pickup',
-    orderSource: 'whatsapp',
-    status: 'ready_for_dispatch',
-    subtotalKobo: 650000,
-    deliveryFeeKobo: 0,
-    totalKobo: 650000,
-    createdAt: new Date(Date.now() - 28 * 60 * 1000).toISOString(),
-    items: [
-      { id: 'item-5', productName: 'Wood-Fired Suya Spiced Ram Ribs', unitPriceKobo: 650000, quantity: 1 },
-    ],
-  },
-  {
-    id: 'ord-104',
-    orderNumber: 'ULK-20261121-8930',
-    customerName: 'Emeka Nwosu',
-    customerPhone: '07055443322',
-    deliveryAddress: '7 Alex Ekwueme Way',
-    fulfilmentType: 'delivery',
-    orderSource: 'phone',
-    status: 'out_for_delivery',
-    subtotalKobo: 580000,
-    deliveryFeeKobo: 100000,
-    totalKobo: 680000,
-    createdAt: new Date(Date.now() - 38 * 60 * 1000).toISOString(),
-    items: [
-      { id: 'item-6', productName: 'Slow-Simmered Oha Soup & Pounded Yam', unitPriceKobo: 580000, quantity: 1 },
-    ],
-  },
-];
+// Live orders are fetched directly from Supabase PostgreSQL
+export const FALLBACK_KITCHEN_ORDERS: LiveKitchenOrder[] = [];
 
 /**
  * Submit an order via Supabase RPC create_order (or offline simulation)
@@ -182,11 +112,11 @@ export async function submitOrder(
 }
 
 /**
- * Fetch all live orders for the kitchen operations dashboard
+ * Fetch all live orders for the kitchen operations dashboard strictly from Supabase
  */
 export async function fetchLiveOrders(): Promise<LiveKitchenOrder[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return FALLBACK_KITCHEN_ORDERS;
+    return [];
   }
 
   try {
@@ -217,7 +147,7 @@ export async function fetchLiveOrders(): Promise<LiveKitchenOrder[]> {
 
     if (error || !data) {
       console.warn('Failed to query orders table from Supabase:', error?.message);
-      return FALLBACK_KITCHEN_ORDERS;
+      return [];
     }
 
     return data.map((o: any) => ({
@@ -243,7 +173,7 @@ export async function fetchLiveOrders(): Promise<LiveKitchenOrder[]> {
     }));
   } catch (err) {
     console.error('Fetch live orders error:', err);
-    return FALLBACK_KITCHEN_ORDERS;
+    return [];
   }
 }
 

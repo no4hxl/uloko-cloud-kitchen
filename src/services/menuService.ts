@@ -1,97 +1,175 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Category, Product } from '@/types';
-import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '@/data/mockData';
 
-export async function fetchCategories(): Promise<Category[]> {
-  if (!isSupabaseConfigured || !supabase) {
-    return INITIAL_CATEGORIES;
-  }
+export type ProductInput = {
+  name: string;
+  slug: string;
+  description: string;
+  priceKobo: number;
+  categoryId: string;
+  imageUrl: string;
+};
 
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      console.warn('Falling back to local categories:', error?.message);
-      return INITIAL_CATEGORIES;
-    }
-
-    return [
-      { id: 'cat-all', name: 'All Dishes', slug: 'all', sortOrder: 0, isActive: true },
-      ...data.map((c) => ({
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-        description: c.description,
-        sortOrder: c.sort_order,
-        isActive: c.is_active,
-      })),
-    ];
-  } catch (err) {
-    console.error('Error fetching categories from Supabase:', err);
-    return INITIAL_CATEGORIES;
-  }
+function mapCategory(category: any): Category {
+  return {
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description,
+    sortOrder: category.sort_order,
+    isActive: category.is_active,
+  };
 }
 
+function mapProduct(product: any): Product {
+  return {
+    id: product.id,
+    categoryId: product.category_id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    priceKobo: product.price_kobo,
+    imageUrl: product.image_url,
+    isAvailable: product.is_available,
+    isArchived: product.is_archived,
+    tags: product.tags || [],
+  };
+}
+
+/**
+ * Fetch categories strictly from Supabase
+ */
+export async function fetchCategories(): Promise<Category[]> {
+  const defaultAllTab: Category = {
+    id: 'cat-all',
+    name: 'All Dishes',
+    slug: 'all',
+    sortOrder: 0,
+    isActive: true,
+  };
+
+  if (!isSupabaseConfigured || !supabase) {
+    return [defaultAllTab];
+  }
+
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true });
+
+  if (error) {
+    console.error('Failed to fetch categories from database:', error.message);
+    return [defaultAllTab];
+  }
+
+  return [defaultAllTab, ...(data || []).map(mapCategory)];
+}
+
+/**
+ * Fetch unarchived products strictly from Supabase
+ */
 export async function fetchProducts(): Promise<Product[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return INITIAL_PRODUCTS;
+    return [];
   }
 
-  try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .eq('is_archived', false)
-      .order('sort_order', { ascending: true });
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('is_archived', false)
+    .order('sort_order', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      console.warn('Falling back to local products:', error?.message);
-      return INITIAL_PRODUCTS;
-    }
-
-    return data.map((p) => ({
-      id: p.id,
-      categoryId: p.category_id,
-      name: p.name,
-      slug: p.slug,
-      description: p.description,
-      priceKobo: p.price_kobo,
-      imageUrl: p.image_url,
-      isAvailable: p.is_available,
-      isArchived: p.is_archived,
-      tags: p.tags || [],
-    }));
-  } catch (err) {
-    console.error('Error fetching products from Supabase:', err);
-    return INITIAL_PRODUCTS;
+  if (error) {
+    console.error('Failed to fetch products from database:', error.message);
+    throw new Error(error.message);
   }
+
+  return (data || []).map(mapProduct);
 }
 
-export async function toggleProductStock(
-  productId: string,
-  isAvailable: boolean
-): Promise<boolean> {
+/**
+ * Create a new dish in Supabase
+ */
+export async function createProduct(input: ProductInput): Promise<Product> {
   if (!isSupabaseConfigured || !supabase) {
-    return true; // Local simulation
+    throw new Error('Supabase database is not configured in .env.');
   }
 
-  try {
-    const { error } = await supabase
-      .from('products')
-      .update({ is_available: isAvailable, updated_at: new Date().toISOString() })
-      .eq('id', productId);
+  const { data, error } = await supabase
+    .from('products')
+    .insert({
+      category_id: input.categoryId || null,
+      name: input.name.trim(),
+      slug: input.slug.trim(),
+      description: input.description.trim(),
+      price_kobo: input.priceKobo,
+      image_url: input.imageUrl.trim(),
+      is_available: true,
+      is_archived: false,
+      tags: [],
+    })
+    .select('*')
+    .single();
 
-    if (error) {
-      console.error('Failed to toggle stock in Supabase:', error.message);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error('Stock toggle network exception:', err);
-    return false;
+  if (error) throw new Error(error.message);
+  return mapProduct(data);
+}
+
+/**
+ * Update an existing dish in Supabase
+ */
+export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
   }
+
+  const { data, error } = await supabase
+    .from('products')
+    .update({
+      category_id: input.categoryId || null,
+      name: input.name.trim(),
+      slug: input.slug.trim(),
+      description: input.description.trim(),
+      price_kobo: input.priceKobo,
+      image_url: input.imageUrl.trim(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (error) throw new Error(error.message);
+  return mapProduct(data);
+}
+
+/**
+ * Soft delete / Archive dish in Supabase
+ */
+export async function archiveProduct(id: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ is_archived: true, updated_at: new Date().toISOString() })
+    .eq('id', id);
+
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Live Stock Availability Toggle in Supabase
+ */
+export async function toggleProductStock(productId: string, isAvailable: boolean): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+
+  const { error } = await supabase
+    .from('products')
+    .update({ is_available: isAvailable, updated_at: new Date().toISOString() })
+    .eq('id', productId);
+
+  if (error) throw new Error(error.message);
+  return true;
 }
