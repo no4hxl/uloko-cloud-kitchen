@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, Edit3, ImagePlus, ImageOff, LogOut, Plus, X, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Archive, Edit3, ImagePlus, ImageOff, LogOut, Plus, X, ToggleLeft, ToggleRight, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   archiveProduct,
@@ -7,6 +7,7 @@ import {
   fetchCategories,
   fetchProducts,
   toggleProductStock,
+  unarchiveProduct,
   ProductInput,
   updateProduct,
 } from '@/services/menuService';
@@ -47,6 +48,7 @@ export const KitchenDashboardPage: React.FC = () => {
   const { staff, logout } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -58,7 +60,8 @@ export const KitchenDashboardPage: React.FC = () => {
     setIsLoading(true);
     setErrorMessage('');
     try {
-      const [loadedProducts, loadedCategories] = await Promise.all([fetchProducts(), fetchCategories()]);
+      // Include archived dishes so staff can view and restore them
+      const [loadedProducts, loadedCategories] = await Promise.all([fetchProducts(true), fetchCategories()]);
       setProducts(loadedProducts);
       setCategories(loadedCategories.filter((category) => category.slug !== 'all'));
     } catch (error: any) {
@@ -72,7 +75,9 @@ export const KitchenDashboardPage: React.FC = () => {
     loadMenu();
   }, []);
 
-  const visibleProducts = useMemo(() => products.filter((product) => !product.isArchived), [products]);
+  const activeProducts = useMemo(() => products.filter((product) => !product.isArchived), [products]);
+  const archivedProducts = useMemo(() => products.filter((product) => product.isArchived), [products]);
+  const displayedProducts = activeTab === 'active' ? activeProducts : archivedProducts;
 
   const openCreateEditor = () => {
     setEditingProduct(null);
@@ -152,9 +157,19 @@ export const KitchenDashboardPage: React.FC = () => {
     setErrorMessage('');
     try {
       await archiveProduct(product.id);
-      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, isArchived: true } : item));
+      setProducts((current) => current.map((item) => (item.id === product.id ? { ...item, isArchived: true } : item)));
     } catch (error: any) {
       setErrorMessage(error.message || 'Could not archive the dish.');
+    }
+  };
+
+  const handleRestore = async (product: Product) => {
+    setErrorMessage('');
+    try {
+      await unarchiveProduct(product.id);
+      setProducts((current) => current.map((item) => (item.id === product.id ? { ...item, isArchived: false } : item)));
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not restore the dish.');
     }
   };
 
@@ -176,64 +191,124 @@ export const KitchenDashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Tab Switcher: Active Menu vs Archived */}
+      <div className="flex items-center gap-2 border-b border-brand-border-subtle pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('active')}
+          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === 'active'
+              ? 'bg-brand-text-primary text-brand-bg-surface shadow-subtle'
+              : 'bg-brand-bg-surface text-brand-text-secondary hover:text-brand-text-primary border border-brand-border-subtle'
+          }`}
+        >
+          Active Menu ({activeProducts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('archived')}
+          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ${
+            activeTab === 'archived'
+              ? 'bg-brand-text-primary text-brand-bg-surface shadow-subtle'
+              : 'bg-brand-bg-surface text-brand-text-secondary hover:text-brand-text-primary border border-brand-border-subtle'
+          }`}
+        >
+          <Archive className="w-3.5 h-3.5" />
+          <span>Archived Dishes ({archivedProducts.length})</span>
+        </button>
+      </div>
+
       {errorMessage && <div className="p-3 rounded-brand bg-red-50 border border-red-200 text-sm text-red-800">{errorMessage}</div>}
 
       {isLoading ? (
         <div className="p-12 text-center text-sm text-brand-text-secondary">Loading menu...</div>
-      ) : visibleProducts.length === 0 ? (
-        <div className="p-12 text-center bg-brand-bg-surface rounded-card border border-brand-border-subtle">
-          <p className="font-serif font-bold text-lg text-brand-text-primary">No dishes yet</p>
-          <p className="text-sm text-brand-text-secondary mt-1">Add your first dish to start building the menu.</p>
+      ) : displayedProducts.length === 0 ? (
+        <div className="p-12 text-center bg-brand-bg-surface rounded-card border border-brand-border-subtle max-w-lg mx-auto">
+          <p className="font-serif font-bold text-lg text-brand-text-primary">
+            {activeTab === 'active' ? 'No active dishes' : 'No archived dishes'}
+          </p>
+          <p className="text-sm text-brand-text-secondary mt-1">
+            {activeTab === 'active'
+              ? 'Add your first dish to start building the customer menu.'
+              : 'Dishes you archive will appear here so you can review or restore them at any time.'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {visibleProducts.map((product) => (
-            <article key={product.id} className="bg-brand-bg-surface rounded-card border border-brand-border-subtle overflow-hidden">
-              {product.imageUrl ? (
-                <img src={product.imageUrl} alt={product.name} className="w-full aspect-[4/3] object-cover" />
-              ) : (
-                <div className="w-full aspect-[4/3] bg-brand-bg-elevated flex flex-col items-center justify-center text-brand-text-secondary border-b border-brand-border-subtle p-4">
-                  <ImageOff className="w-8 h-8 opacity-40 mb-1" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">No photo provided</span>
+          {displayedProducts.map((product) => (
+            <article key={product.id} className="bg-brand-bg-surface rounded-card border border-brand-border-subtle overflow-hidden flex flex-col justify-between">
+              <div>
+                <div className="relative">
+                  {product.imageUrl ? (
+                    <img src={product.imageUrl} alt={product.name} className="w-full aspect-[4/3] object-cover" />
+                  ) : (
+                    <div className="w-full aspect-[4/3] bg-brand-bg-elevated flex flex-col items-center justify-center text-brand-text-secondary border-b border-brand-border-subtle p-4">
+                      <ImageOff className="w-8 h-8 opacity-40 mb-1" />
+                      <span className="text-xs font-semibold uppercase tracking-wider text-brand-text-secondary">No photo provided</span>
+                    </div>
+                  )}
+
+                  {product.isArchived && (
+                    <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-stone-900/80 backdrop-blur-sm text-white text-[10px] font-bold uppercase tracking-wider">
+                      Archived (Hidden)
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="p-4 space-y-3">
-                <div>
-                  <h2 className="font-serif font-bold text-lg text-brand-text-primary">{product.name}</h2>
-                  <p className="text-sm text-brand-text-secondary line-clamp-2 mt-1">{product.description}</p>
+
+                <div className="p-4 space-y-3">
+                  <div>
+                    <h2 className="font-serif font-bold text-lg text-brand-text-primary">{product.name}</h2>
+                    <p className="text-sm text-brand-text-secondary line-clamp-2 mt-1">{product.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-brand-accent-primary tabular-nums">{formatKoboToNaira(product.priceKobo)}</span>
+                    <button
+                      type="button"
+                      disabled={product.isArchived}
+                      onClick={() => handleToggleStock(product)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 ${
+                        product.isAvailable
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
+                      }`}
+                      title="Click to toggle availability"
+                    >
+                      {product.isAvailable ? (
+                        <>
+                          <ToggleRight className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>In Stock</span>
+                        </>
+                      ) : (
+                        <>
+                          <ToggleLeft className="w-3.5 h-3.5 text-red-600" />
+                          <span>Sold Out</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-brand-accent-primary tabular-nums">{formatKoboToNaira(product.priceKobo)}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleStock(product)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                      product.isAvailable
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                        : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
-                    }`}
-                    title="Click to toggle availability"
-                  >
-                    {product.isAvailable ? (
-                      <>
-                        <ToggleRight className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>In Stock</span>
-                      </>
-                    ) : (
-                      <>
-                        <ToggleLeft className="w-3.5 h-3.5 text-red-600" />
-                        <span>Sold Out</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2 pt-1">
+              </div>
+
+              <div className="p-4 pt-0">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-brand-border-subtle/50">
                   <button onClick={() => openEditEditor(product)} className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-brand-border-subtle text-xs font-semibold text-brand-text-primary hover:bg-brand-bg-elevated">
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button onClick={() => handleArchive(product)} className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50">
-                    <Archive className="w-3.5 h-3.5" /> Archive
-                  </button>
+                  {product.isArchived ? (
+                    <button
+                      onClick={() => handleRestore(product)}
+                      className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-emerald-300 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Restore
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleArchive(product)}
+                      className="flex items-center justify-center gap-1.5 py-2 rounded-brand border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    >
+                      <Archive className="w-3.5 h-3.5" /> Archive
+                    </button>
+                  )}
                 </div>
               </div>
             </article>

@@ -67,18 +67,24 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 /**
- * Fetch unarchived products strictly from Supabase
+ * Fetch products strictly from Supabase
+ * @param includeArchived If true, includes archived products (useful for kitchen admin)
  */
-export async function fetchProducts(): Promise<Product[]> {
+export async function fetchProducts(includeArchived = false): Promise<Product[]> {
   if (!isSupabaseConfigured || !supabase) {
     return [];
   }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('products')
     .select('*')
-    .eq('is_archived', false)
     .order('sort_order', { ascending: true });
+
+  if (!includeArchived) {
+    query = query.eq('is_archived', false);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     console.error('Failed to fetch products from database:', error.message);
@@ -154,6 +160,22 @@ export async function archiveProduct(id: string): Promise<void> {
   const { error } = await supabase
     .from('products')
     .update({ is_archived: true, updated_at: new Date().toISOString() })
+    .eq('id', id);
+
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Restore / Unarchive dish in Supabase
+ */
+export async function unarchiveProduct(id: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ is_archived: false, updated_at: new Date().toISOString() })
     .eq('id', id);
 
   if (error) throw new Error(error.message);
