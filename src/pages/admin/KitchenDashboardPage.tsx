@@ -13,7 +13,7 @@ interface MockKitchenOrder {
   id: string;
   orderNumber: string;
   customerName: string;
-  zone: string;
+  deliveryAddress: string;
   items: string[];
   totalKobo: number;
   status: OrderStatus;
@@ -26,7 +26,7 @@ const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
     id: 'ord-101',
     orderNumber: 'ULK-20261121-8942',
     customerName: 'Chiamaka Eze',
-    zone: 'Maitama',
+    deliveryAddress: '14 Adetokunbo Ademola Crescent',
     items: ['1x Firewood Smoked Goat Jollof', '1x Cold-Pressed Hibiscus Zobo'],
     totalKobo: 660000,
     status: 'new',
@@ -37,7 +37,7 @@ const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
     id: 'ord-102',
     orderNumber: 'ULK-20261121-8939',
     customerName: 'Tunde Bakare',
-    zone: 'Wuse II',
+    deliveryAddress: 'Block B, Silverbird Galleria Way',
     items: ['2x Artisanal Native Village Rice', '1x Caramelized Sweet Dodo'],
     totalKobo: 1080000,
     status: 'cooking',
@@ -48,7 +48,7 @@ const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
     id: 'ord-103',
     orderNumber: 'ULK-20261121-8935',
     customerName: 'Amina Bello',
-    zone: 'Gwarinpa Estate',
+    deliveryAddress: '3rd Avenue, Gwarinpa Estate',
     items: ['1x Wood-Fired Suya Spiced Ram Ribs'],
     totalKobo: 830000,
     status: 'ready_for_dispatch',
@@ -59,7 +59,7 @@ const INITIAL_KITCHEN_ORDERS: MockKitchenOrder[] = [
     id: 'ord-104',
     orderNumber: 'ULK-20261121-8930',
     customerName: 'Emeka Nwosu',
-    zone: 'Jabi / Utako',
+    deliveryAddress: '7 Alex Ekwueme Way',
     items: ['1x Slow-Simmered Oha Soup & Pounded Yam'],
     totalKobo: 720000,
     status: 'out_for_delivery',
@@ -280,8 +280,8 @@ export const KitchenDashboardPage: React.FC = () => {
                         {order.customerName}
                       </div>
                       <div className="text-brand-text-secondary flex items-center justify-between mt-0.5">
-                        <span>Zone: {order.zone}</span>
-                        <span className="tabular-numbers text-[11px]">{order.timeAgo}</span>
+                        <span className="truncate max-w-[150px]">{order.deliveryAddress}</span>
+                        <span className="tabular-numbers text-[11px] flex-shrink-0">{order.timeAgo}</span>
                       </div>
                     </div>
 

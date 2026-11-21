@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { CartItem, Product, DeliveryZone } from '@/types';
-import { INITIAL_DELIVERY_ZONES } from '@/data/mockData';
+import { CartItem, Product } from '@/types';
+
+// Standard flat delivery fee: ₦1,000 (100,000 kobo)
+export const DEFAULT_DELIVERY_FEE_KOBO = 100000;
 
 interface CartContextType {
   items: CartItem[];
@@ -10,8 +12,6 @@ interface CartContextType {
   clearCart: () => void;
   totalItemCount: number;
   subtotalKobo: number;
-  deliveryZone: DeliveryZone;
-  setDeliveryZone: (zone: DeliveryZone) => void;
   deliveryFeeKobo: number;
   totalKobo: number;
   isCartOpen: boolean;
@@ -20,7 +20,6 @@ interface CartContextType {
 }
 
 const CART_STORAGE_KEY = 'uloko_cart_v1';
-const ZONE_STORAGE_KEY = 'uloko_zone_v1';
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -34,20 +33,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  const [deliveryZone, setDeliveryZoneState] = useState<DeliveryZone>(() => {
-    try {
-      const saved = localStorage.getItem(ZONE_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const match = INITIAL_DELIVERY_ZONES.find(z => z.id === parsed.id);
-        if (match) return match;
-      }
-    } catch {
-      // Fallback
-    }
-    return INITIAL_DELIVERY_ZONES[0];
-  });
-
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Sync cart to localStorage
@@ -58,16 +43,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore storage errors
     }
   }, [items]);
-
-  // Sync delivery zone to localStorage
-  const setDeliveryZone = (zone: DeliveryZone) => {
-    setDeliveryZoneState(zone);
-    try {
-      localStorage.setItem(ZONE_STORAGE_KEY, JSON.stringify(zone));
-    } catch {
-      // ignore
-    }
-  };
 
   const addItem = (product: Product) => {
     if (!product.isAvailable) return;
@@ -116,7 +91,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     0
   );
 
-  const deliveryFeeKobo = deliveryZone ? deliveryZone.feeKobo : 0;
+  const deliveryFeeKobo = items.length > 0 ? DEFAULT_DELIVERY_FEE_KOBO : 0;
   const totalKobo = subtotalKobo + deliveryFeeKobo;
 
   return (
@@ -129,8 +104,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearCart,
         totalItemCount,
         subtotalKobo,
-        deliveryZone,
-        setDeliveryZone,
         deliveryFeeKobo,
         totalKobo,
         isCartOpen,

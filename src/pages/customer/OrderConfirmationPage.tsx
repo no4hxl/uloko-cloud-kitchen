@@ -62,7 +62,7 @@ export const OrderConfirmationPage: React.FC = () => {
             <div className="border-t border-b border-brand-border-subtle py-3 space-y-2">
               <div className="flex items-center gap-2 text-brand-text-primary font-medium">
                 <MapPin className="w-4 h-4 text-brand-accent-primary" />
-                <span>{savedOrder.deliveryAddress} ({savedOrder.deliveryZone})</span>
+                <span>{savedOrder.deliveryAddress}</span>
               </div>
               <div className="flex items-center gap-2 text-brand-text-secondary">
                 <Phone className="w-4 h-4 text-brand-accent-primary" />

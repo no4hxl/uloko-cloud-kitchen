@@ -67,7 +67,6 @@ export interface Order {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
-  deliveryZoneId: string;
   deliveryNotes?: string;
   fulfilmentType: FulfilmentType;
   orderSource: OrderSource;

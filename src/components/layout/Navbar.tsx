@@ -1,22 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { UlokoLogo } from '@/components/common/UlokoLogo';
 import { useCart } from '@/context/CartContext';
-import { INITIAL_DELIVERY_ZONES } from '@/data/mockData';
-import { formatTimeMinutes } from '@/utils/formatters';
 import {
-  MapPin,
   Clock,
   ShoppingBag,
-  ChevronDown,
   LayoutDashboard,
   Store,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
-  const { totalItemCount, deliveryZone, setDeliveryZone, setIsCartOpen } = useCart();
-  const [zoneDropdownOpen, setZoneDropdownOpen] = useState(false);
+  const { totalItemCount, setIsCartOpen } = useCart();
 
   const isKitchenView = location.pathname.startsWith('/admin');
 
@@ -35,64 +30,14 @@ export const Navbar: React.FC = () => {
           </span>
         </Link>
 
-        {/* Center: Delivery Zone & Live Prep Indicator (Customer View) */}
+        {/* Center: Live Kitchen Prep Time Badge (Customer View) */}
         {!isKitchenView && (
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Zone Selector */}
-            <div className="relative">
-              <button
-                onClick={() => setZoneDropdownOpen(!zoneDropdownOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-surface hover:bg-brand-bg-elevated border border-brand-border-subtle text-xs sm:text-sm font-medium text-brand-text-primary transition-colors"
-                aria-expanded={zoneDropdownOpen}
-                aria-label="Select delivery zone"
-              >
-                <MapPin className="w-3.5 h-3.5 text-brand-accent-primary flex-shrink-0" />
-                <span className="max-w-[110px] sm:max-w-none truncate">{deliveryZone.name}</span>
-                <ChevronDown className="w-3 h-3 text-brand-text-secondary" />
-              </button>
-
-              {zoneDropdownOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setZoneDropdownOpen(false)}
-                  />
-                  <div className="absolute left-0 mt-2 w-56 rounded-brand bg-brand-bg-surface border border-brand-border-subtle shadow-lg py-1 z-20">
-                    <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-text-secondary border-b border-brand-border-subtle">
-                      Select Delivery Zone
-                    </div>
-                    {INITIAL_DELIVERY_ZONES.map((zone) => (
-                      <button
-                        key={zone.id}
-                        onClick={() => {
-                          setDeliveryZone(zone);
-                          setZoneDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs sm:text-sm flex items-center justify-between hover:bg-brand-bg-elevated transition-colors ${
-                          zone.id === deliveryZone.id
-                            ? 'font-bold text-brand-text-primary bg-brand-bg-elevated/60'
-                            : 'text-brand-text-secondary'
-                        }`}
-                      >
-                        <span>{zone.name}</span>
-                        <span className="text-[11px] tabular-numbers opacity-80">
-                          {formatTimeMinutes(zone.estimatedMinMinutes, zone.estimatedMaxMinutes)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Live Prep Time Badge */}
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-elevated border border-brand-border-subtle text-xs font-medium text-brand-text-secondary">
-              <Clock className="w-3.5 h-3.5 text-brand-accent-primary" />
-              <span>Prep:</span>
-              <span className="font-semibold text-brand-text-primary tabular-numbers">
-                {formatTimeMinutes(deliveryZone.estimatedMinMinutes, deliveryZone.estimatedMaxMinutes)}
-              </span>
-            </div>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-elevated border border-brand-border-subtle text-xs font-medium text-brand-text-secondary">
+            <Clock className="w-3.5 h-3.5 text-brand-accent-primary" />
+            <span>Estimated Prep:</span>
+            <span className="font-semibold text-brand-text-primary tabular-numbers">
+              25–35 mins
+            </span>
           </div>
         )}
 

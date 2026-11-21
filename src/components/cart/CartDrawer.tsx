@@ -12,7 +12,6 @@ export const CartDrawer: React.FC = () => {
     removeItem,
     clearCart,
     subtotalKobo,
-    deliveryZone,
     deliveryFeeKobo,
     totalKobo,
     isCartOpen,
@@ -43,9 +42,9 @@ export const CartDrawer: React.FC = () => {
 
     const message = `Hello Uloko Kitchen! 🍲\n\nI would like to place an order:\n\n${itemsSummary}\n\n*Subtotal:* ${formatKoboToNaira(
       subtotalKobo
-    )}\n*Delivery Zone:* ${deliveryZone.name} (${formatKoboToNaira(
+    )}\n*Delivery Fee:* ${formatKoboToNaira(
       deliveryFeeKobo
-    )})\n*Total:* ${formatKoboToNaira(
+    )}\n*Total:* ${formatKoboToNaira(
       totalKobo
     )}\n*Payment:* Cash on Delivery\n\n*Name:* ${customerName || 'Guest'}\n*Phone:* ${
       customerPhone || 'Not provided'
@@ -89,7 +88,6 @@ export const CartDrawer: React.FC = () => {
         customerName,
         customerPhone,
         deliveryAddress,
-        deliveryZone: deliveryZone.name,
         subtotalKobo,
         deliveryFeeKobo,
         totalKobo,
@@ -128,7 +126,7 @@ export const CartDrawer: React.FC = () => {
                 Your Delivery Bag
               </h2>
               <p className="text-xs text-brand-text-secondary mt-0.5">
-                Dispatch to <span className="font-semibold text-brand-text-primary">{deliveryZone.name}</span>
+                Fresh cloud kitchen dispatch
               </p>
             </div>
             <button
@@ -269,7 +267,7 @@ export const CartDrawer: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex justify-between text-brand-text-secondary">
-                  <span>Delivery ({deliveryZone.name})</span>
+                  <span>Delivery Fee</span>
                   <span className="font-semibold text-brand-text-primary tabular-numbers">
                     {formatKoboToNaira(deliveryFeeKobo)}
                   </span>
