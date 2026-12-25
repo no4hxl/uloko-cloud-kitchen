@@ -51,11 +51,11 @@ export const HomePage: React.FC = () => {
           </div>
 
           <h1 className="font-serif font-bold text-3xl sm:text-5xl text-brand-text-primary tracking-tight leading-tight">
-            Freshly Crafted. Dispatched Warm.
+            Bringing the roots Back to the Centre of the plate
           </h1>
 
           <p className="text-sm sm:text-base text-brand-text-secondary max-w-2xl mx-auto">
-            Charred firewood jollof, slow-roasted suya ram ribs, and rich native soups prepared fresh in our Lagos cloud kitchen and delivered to your doorstep.
+            African heritage. Contemporary expression. Unforgettable flavour
           </p>
 
         </div>
