@@ -110,8 +110,8 @@ Never put SMTP credentials in the frontend .env file.
 - [x] Add meal image upload from the admin dashboard.
 - [x] Store images in Supabase Storage.
 - [x] Restrict upload/update/delete to active admins.
-- [ ] Validate images server-side, not only in the browser.
-- [ ] Compress or resize large images.
+- [x] Add server-side image validation through the `upload-meal-image` Edge Function.
+- [x] Add browser-side WebP compression and resizing before upload.
 - [x] Clean up old images when a meal photo is replaced.
 - [ ] Add a storage usage and backup plan.
 

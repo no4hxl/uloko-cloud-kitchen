@@ -19,28 +19,51 @@ const PRODUCT_IMAGE_BUCKET = 'meal-images';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
-/** Validates and uploads a meal photo (JPG/PNG/WebP, max 5MB) to Supabase Storage, returning its public URL. */
+async function compressMealImage(file: File): Promise<File> {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Meal photos must be JPG, PNG, or WebP images.');
+  }
+
+  const bitmap = await createImageBitmap(file);
+  const maxDimension = 1600;
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not prepare the meal photo for upload.');
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const compressedBlob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/webp', 0.82);
+  });
+  if (!compressedBlob) throw new Error('Could not compress the meal photo.');
+  if (compressedBlob.size > MAX_IMAGE_SIZE_BYTES) {
+    throw new Error('Meal photos must be 5MB or smaller after compression.');
+  }
+
+  return new File([compressedBlob], `${crypto.randomUUID()}.webp`, {
+    type: 'image/webp',
+    lastModified: Date.now(),
+  });
+}
+
+/** Compresses a meal photo in the browser, then sends it to the server-side validator. */
 export async function uploadProductImage(file: File): Promise<string> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase database is not configured in .env.');
   }
 
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error('Meal photos must be JPG, PNG, or WebP images.');
-  }
-  if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    throw new Error('Meal photos must be 5MB or smaller.');
-  }
-
-  const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  const filePath = `${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage
-    .from(PRODUCT_IMAGE_BUCKET)
-    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+  const compressedFile = await compressMealImage(file);
+  const formData = new FormData();
+  formData.append('file', compressedFile);
+  const { data, error } = await supabase.functions.invoke('upload-meal-image', {
+    body: formData,
+  });
 
   if (error) throw new Error(error.message);
-
-  const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(filePath);
+  if (!data?.publicUrl) throw new Error('The meal photo upload did not return a public URL.');
   return data.publicUrl;
 }
 
