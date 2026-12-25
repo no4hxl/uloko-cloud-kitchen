@@ -125,9 +125,9 @@ Never put SMTP credentials in the frontend .env file.
 - [ ] Confirm no service-role, SMTP, or Paystack secret is in frontend variables.
 - [ ] Run the production build successfully.
 - [ ] Document frontend and Edge Function deployment.
-- [ ] Document rollback.
+- [x] Document rollback in `PRODUCTION_RECOVERY_PLAN.md`.
 - [ ] Configure domain, HTTPS, and DNS.
-- [ ] Configure backups and database recovery.
+- [ ] Confirm backups and database recovery with the Supabase project owner.
 
 ## 8. Testing and monitoring
 

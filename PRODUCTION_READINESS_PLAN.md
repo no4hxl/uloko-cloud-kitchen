@@ -45,6 +45,7 @@ This checklist is the source of truth for production hardening. Complete one ite
 - [ ] Add a complete order history view.
 - [ ] Add clear payment and delivery status indicators.
 - [ ] Add a protected invited-admin list with pending, active, and deactivated states.
+- [x] Document rollback and the proposed data-retention policy.
 
 ## Phase 5 — Storage, testing, and launch
 
