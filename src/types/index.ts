@@ -6,13 +6,13 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
-export type PaymentStatus = 'pending' | 'collected' | 'refunded' | 'failed';
+export type PaymentStatus = 'pending' | 'partially_paid' | 'collected' | 'refunded' | 'failed';
 
-export type FulfilmentType = 'delivery' | 'pickup';
+export type DeliveryFeePaymentMethod = 'with_order' | 'on_delivery';
+
+export type FulfilmentType = 'delivery';
 
 export type OrderSource = 'website' | 'whatsapp' | 'phone';
-
-export type StaffRole = 'owner' | 'manager' | 'kitchen_staff' | 'order_staff';
 
 export interface DeliveryZone {
   id: string;
@@ -23,18 +23,8 @@ export interface DeliveryZone {
   isActive: boolean;
 }
 
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string;
-  sortOrder: number;
-  isActive: boolean;
-}
-
 export interface Product {
   id: string;
-  categoryId: string;
   name: string;
   slug: string;
   description: string;
@@ -42,7 +32,6 @@ export interface Product {
   imageUrl: string;
   isAvailable: boolean; // Realtime stock availability
   isArchived: boolean;
-  tags?: string[];
 }
 
 export interface CartItem {
@@ -72,6 +61,7 @@ export interface Order {
   orderSource: OrderSource;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  deliveryFeePaymentMethod: DeliveryFeePaymentMethod;
   paymentMethod: 'cash';
   subtotalKobo: number;
   deliveryFeeKobo: number;

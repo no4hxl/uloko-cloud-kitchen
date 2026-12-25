@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { UlokoLogo } from '@/components/common/UlokoLogo';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import {
   Clock,
-  LayoutDashboard,
   Store,
 } from 'lucide-react';
 
@@ -51,23 +51,17 @@ export const Navbar: React.FC = () => {
             </div>
           )}
 
-          {/* Mode Switcher */}
-          {isKitchenView ? (
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
+          {/* Storefront Link (Admin view only; admin routes are accessed by direct URL) */}
+          {isKitchenView && (
             <Link
               to="/"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-surface hover:bg-brand-bg-elevated border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-colors whitespace-nowrap"
             >
               <Store className="w-3.5 h-3.5 text-brand-accent-primary" />
               <span>Storefront</span>
-            </Link>
-          ) : (
-            <Link
-              to="/admin/dashboard"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-bg-surface hover:bg-brand-bg-elevated border border-brand-border-subtle text-xs font-semibold text-brand-text-primary transition-colors whitespace-nowrap"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5 text-brand-accent-primary" />
-              <span className="hidden sm:inline">Kitchen Manager</span>
-              <span className="sm:hidden">Kitchen</span>
             </Link>
           )}
         </div>

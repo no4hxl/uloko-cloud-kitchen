@@ -8,15 +8,15 @@ export default {
     extend: {
       colors: {
         brand: {
-          'bg-primary': '#DED9C8',    // Warm Stone Cream
-          'bg-surface': '#F5F3EC',    // Crisp Alabaster
-          'bg-elevated': '#EBE7DA',   // Soft Oat
-          'text-primary': '#102412',  // Deep Forest Pine
-          'text-secondary': '#4A5746',// Muted Moss
-          'accent-primary': '#586B3B',// Earthy Olive Leaf
-          'border-subtle': '#C5C0AC', // Warm Sage Taupe
-          'status-success': '#2E6F40',// Delivered / In-Stock
-          'status-warning': '#B87333',// Cooking / In Progress
+          'bg-primary': 'rgb(var(--bg-primary-rgb) / <alpha-value>)',
+          'bg-surface': 'rgb(var(--bg-surface-rgb) / <alpha-value>)',
+          'bg-elevated': 'rgb(var(--bg-elevated-rgb) / <alpha-value>)',
+          'text-primary': 'rgb(var(--text-primary-rgb) / <alpha-value>)',
+          'text-secondary': 'rgb(var(--text-secondary-rgb) / <alpha-value>)',
+          'accent-primary': 'rgb(var(--accent-primary-rgb) / <alpha-value>)',
+          'border-subtle': 'rgb(var(--border-subtle-rgb) / <alpha-value>)',
+          'status-success': 'rgb(var(--status-success-rgb) / <alpha-value>)',
+          'status-warning': 'rgb(var(--status-warning-rgb) / <alpha-value>)',
         }
       },
       fontFamily: {
@@ -29,8 +29,8 @@ export default {
         'pill': '9999px',
       },
       boxShadow: {
-        'subtle': '0 1px 3px rgba(16, 36, 18, 0.05)',
-        'drawer': '-4px 0 24px rgba(16, 36, 18, 0.12)',
+        'subtle': 'var(--shadow-subtle)',
+        'drawer': 'var(--shadow-drawer)',
       }
     },
   },

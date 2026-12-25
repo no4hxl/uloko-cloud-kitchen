@@ -2,16 +2,143 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Light / Dark color-scheme driven tokens synced with <meta name="color-scheme"> */
 :root {
-  --bg-primary: #DED9C8;
-  --bg-surface: #F5F3EC;
-  --bg-elevated: #EBE7DA;
-  --text-primary: #102412;
-  --text-secondary: #4A5746;
-  --accent-primary: #586B3B;
-  --border-subtle: #C5C0AC;
-  --status-success: #2E6F40;
-  --status-warning: #B87333;
+  color-scheme: light dark;
+
+  /* Light palette: Warm Stone Cream & Deep Forest Pine */
+  --bg-primary-rgb: 222 217 200;     /* #DED9C8 */
+  --bg-surface-rgb: 245 243 236;     /* #F5F3EC */
+  --bg-elevated-rgb: 235 231 218;    /* #EBE7DA */
+  --text-primary-rgb: 16 36 18;      /* #102412 */
+  --text-secondary-rgb: 74 87 70;    /* #4A5746 */
+  --accent-primary-rgb: 88 107 59;   /* #586B3B */
+  --border-subtle-rgb: 197 192 172;  /* #C5C0AC */
+  --status-success-rgb: 46 111 64;   /* #2E6F40 */
+  --status-warning-rgb: 184 115 51;  /* #B87333 */
+
+  --shadow-subtle: 0 1px 3px rgba(16, 36, 18, 0.05);
+  --shadow-drawer: -4px 0 24px rgba(16, 36, 18, 0.12);
+
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --danger-text: #991B1B;
+  --danger-bg-hover: #FEE2E2;
+
+  --success-bg: #ECFDF5;
+  --success-border: #A7F3D0;
+  --success-text: #065F46;
+  --success-bg-hover: #D1FAE5;
+
+  --scrollbar-track: #EBE7DA;
+  --scrollbar-thumb: #8E8976;
+}
+
+/* Dark palette: Deep Pine Night & Warm Alabaster */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --bg-primary-rgb: 16 23 17;      /* #101711 */
+    --bg-surface-rgb: 24 34 26;      /* #18221A */
+    --bg-elevated-rgb: 33 46 35;     /* #212E23 */
+    --text-primary-rgb: 239 236 226; /* #EFECE2 */
+    --text-secondary-rgb: 170 181 164; /* #AAB5A4 */
+    --accent-primary-rgb: 154 181 108; /* #9AB56C */
+    --border-subtle-rgb: 50 66 52;   /* #324234 */
+    --status-success-rgb: 92 191 120; /* #5CBF78 */
+    --status-warning-rgb: 229 159 88; /* #E59F58 */
+
+    --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-drawer: -8px 0 32px rgba(0, 0, 0, 0.55);
+
+    --danger-bg: rgba(220, 38, 38, 0.14);
+    --danger-border: rgba(248, 113, 113, 0.35);
+    --danger-text: #FCA5A5;
+    --danger-bg-hover: rgba(220, 38, 38, 0.24);
+
+    --success-bg: rgba(16, 185, 129, 0.14);
+    --success-border: rgba(110, 231, 183, 0.32);
+    --success-text: #6EE7B7;
+    --success-bg-hover: rgba(16, 185, 129, 0.22);
+
+    --scrollbar-track: #18221A;
+    --scrollbar-thumb: #4B5D4D;
+  }
+}
+
+/* Explicit dark override via <meta name="color-scheme" content="dark"> */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+
+  --bg-primary-rgb: 16 23 17;
+  --bg-surface-rgb: 24 34 26;
+  --bg-elevated-rgb: 33 46 35;
+  --text-primary-rgb: 239 236 226;
+  --text-secondary-rgb: 170 181 164;
+  --accent-primary-rgb: 154 181 108;
+  --border-subtle-rgb: 50 66 52;
+  --status-success-rgb: 92 191 120;
+  --status-warning-rgb: 229 159 88;
+
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-drawer: -8px 0 32px rgba(0, 0, 0, 0.55);
+
+  --danger-bg: rgba(220, 38, 38, 0.14);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --danger-text: #FCA5A5;
+  --danger-bg-hover: rgba(220, 38, 38, 0.24);
+
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(110, 231, 183, 0.32);
+  --success-text: #6EE7B7;
+  --success-bg-hover: rgba(16, 185, 129, 0.22);
+
+  --scrollbar-track: #18221A;
+  --scrollbar-thumb: #4B5D4D;
+}
+
+/* Explicit light override via <meta name="color-scheme" content="light"> */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Convenience resolved tokens */
+:root {
+  --bg-primary: rgb(var(--bg-primary-rgb));
+  --bg-surface: rgb(var(--bg-surface-rgb));
+  --bg-elevated: rgb(var(--bg-elevated-rgb));
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-secondary: rgb(var(--text-secondary-rgb));
+  --accent-primary: rgb(var(--accent-primary-rgb));
+  --border-subtle: rgb(var(--border-subtle-rgb));
+  --status-success: rgb(var(--status-success-rgb));
+  --status-warning: rgb(var(--status-warning-rgb));
+
+  accent-color: var(--accent-primary);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Theme toggle icon visibility driven purely by active color-scheme */
+.theme-toggle-sun {
+  display: none;
+}
+.theme-toggle-moon {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle-sun {
+    display: block;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle-moon {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle-sun {
+  display: block;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle-moon {
+  display: none;
 }
 
 body {
@@ -20,6 +147,32 @@ body {
   color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Theme-aware semantic utility classes for alerts and badges */
+.alert-danger {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.badge-danger {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+.badge-danger:hover {
+  background-color: var(--danger-bg-hover);
+}
+
+.badge-success {
+  background-color: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+.badge-success:hover {
+  background-color: var(--success-bg-hover);
 }
 
 /* Tabular nums for prices, timers, and metrics */
@@ -27,21 +180,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+/* Legacy fallback scrollbars for browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
 
-::-webkit-scrollbar-track {
-  background: #EBE7DA;
-}
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #C5C0AC;
-  border-radius: 9999px;
-}
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #586B3B;
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-primary);
+  }
 }

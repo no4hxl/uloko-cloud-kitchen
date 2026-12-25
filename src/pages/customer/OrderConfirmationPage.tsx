@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { formatKoboToNaira } from '@/utils/formatters';
-import { CheckCircle2, Clock, Phone, ArrowLeft, Store, Bike } from 'lucide-react';
+import { CheckCircle2, Clock, Phone, ArrowLeft, Bike, MessageSquare } from 'lucide-react';
 
 export const OrderConfirmationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const orderRef = searchParams.get('ref') || 'ULK-ORDER';
+  const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE?.trim();
+  const supportMessage = encodeURIComponent(
+    `Hello Uloko Kitchen, I have a question or need to make a change to order ${orderRef}.`
+  );
 
   const [savedOrder, setSavedOrder] = useState<any>(null);
 
@@ -20,8 +24,6 @@ export const OrderConfirmationPage: React.FC = () => {
     }
   }, []);
 
-  const isPickup = savedOrder?.fulfilmentType === 'pickup';
-
   return (
     <div className="min-h-[80vh] py-12 px-4 sm:px-6 flex items-center justify-center">
       <div className="max-w-xl w-full bg-brand-bg-surface rounded-card border border-brand-border-subtle p-6 sm:p-8 shadow-subtle space-y-6">
@@ -32,15 +34,13 @@ export const OrderConfirmationPage: React.FC = () => {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-accent-primary">
-            {isPickup ? 'Order Ready for Kitchen Preparation' : 'Order Dispatched to Kitchen'}
+            Order Dispatched to Kitchen
           </span>
           <h1 className="font-serif font-bold text-2xl sm:text-3xl text-brand-text-primary">
             Thank you for your order!
           </h1>
           <p className="text-xs sm:text-sm text-brand-text-secondary">
-            {isPickup
-              ? 'Your dishes are being prepared fresh for pickup at our Abuja kitchen station.'
-              : 'Your dishes are being prepared fresh in our Abuja kitchen and will be dispatched warm to your address.'}
+            Your dishes are being prepared fresh in our Lagos kitchen and will be dispatched warm to your address.
           </p>
         </div>
 
@@ -56,7 +56,7 @@ export const OrderConfirmationPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs font-semibold text-brand-status-warning">
             <Clock className="w-3.5 h-3.5" />
-            <span>{isPickup ? 'Ready: 20 mins' : 'Prep & Dispatch: 25–35 mins'}</span>
+            <span>Prep & Dispatch: 25–35 mins</span>
           </div>
         </div>
 
@@ -65,13 +65,9 @@ export const OrderConfirmationPage: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div className="border-t border-b border-brand-border-subtle py-3 space-y-2">
               <div className="flex items-center gap-2 text-brand-text-primary font-medium">
-                {isPickup ? (
-                  <Store className="w-4 h-4 text-brand-accent-primary flex-shrink-0" />
-                ) : (
-                  <Bike className="w-4 h-4 text-brand-accent-primary flex-shrink-0" />
-                )}
+                <Bike className="w-4 h-4 text-brand-accent-primary flex-shrink-0" />
                 <span>
-                  {isPickup ? 'Pickup Station:' : 'Deliver to:'} {savedOrder.deliveryAddress}
+                  Deliver to: {savedOrder.deliveryAddress}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-brand-text-secondary">
@@ -97,7 +93,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
             {/* Total Due */}
             <div className="pt-2 border-t border-brand-border-subtle flex justify-between text-sm font-bold text-brand-text-primary">
-              <span>Total Due (Cash upon {isPickup ? 'pickup' : 'delivery'})</span>
+              <span>Total Due (Cash upon delivery)</span>
               <span className="tabular-numbers font-serif text-base">
                 {formatKoboToNaira(savedOrder.totalKobo)}
               </span>
@@ -105,15 +101,24 @@ export const OrderConfirmationPage: React.FC = () => {
           </div>
         )}
 
-        {/* Action Button */}
-        <div className="pt-2">
+        {/* Action Buttons */}
+        <div className="pt-2 space-y-2">
           <Link
             to="/"
-            className="w-full py-3 px-4 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.99]"
+            className="w-full py-3 px-4 rounded-brand bg-brand-text-primary hover:opacity-90 text-brand-bg-surface font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Return to Storefront</span>
           </Link>
+          {whatsappPhone && <a
+            href={`https://wa.me/${whatsappPhone}?text=${supportMessage}`}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-3 px-4 rounded-brand bg-brand-bg-elevated hover:bg-brand-bg-primary/50 border border-brand-border-subtle text-brand-text-primary font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+          >
+            <MessageSquare className="w-4 h-4 text-brand-accent-primary" />
+            <span>Any changes? Reach us on WhatsApp</span>
+          </a>}
         </div>
 
       </div>

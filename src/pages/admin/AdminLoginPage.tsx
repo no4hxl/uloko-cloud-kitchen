@@ -2,31 +2,54 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { UlokoLogo } from '@/components/common/UlokoLogo';
 import { useAuth } from '@/context/AuthContext';
-import { Lock, Mail, User, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { requestPasswordReset } from '@/services/authService';
+import { Lock, Mail, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = searchParams.get('redirect') || '/admin/dashboard';
+  const setupMode = searchParams.get('setup') === '1';
+  const resetMode = searchParams.get('reset') === '1';
+  const passwordSetupMode = setupMode || resetMode;
 
-  const { login, register } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [fullName, setFullName] = useState('');
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setSuccessMessage('');
     setIsLoading(true);
 
     try {
-      if (mode === 'login') {
-        await login(email, password);
+      if (passwordSetupMode) {
+        if (!isSupabaseConfigured || !supabase) {
+          throw new Error('Supabase authentication is not configured.');
+        }
+        if (password.length < 6) {
+          throw new Error('Password must be at least 6 characters.');
+        }
+        if (password !== confirmPassword) {
+          throw new Error('Passwords do not match.');
+        }
+
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw new Error(error.message);
+      } else if (isForgotPassword) {
+        await requestPasswordReset(email, `${window.location.origin}/admin/login?reset=1`);
+        setSuccessMessage('Password reset email sent. Check your inbox to continue.');
+        setIsLoading(false);
+        return;
       } else {
-        await register(fullName, email, password);
+        await login(email, password);
       }
       navigate(redirectTarget, { replace: true });
     } catch (err: any) {
@@ -48,87 +71,40 @@ export const AdminLoginPage: React.FC = () => {
             <span>Staff Operations Portal</span>
           </div>
           <h1 className="font-serif font-bold text-2xl text-brand-text-primary">
-            {mode === 'login' ? 'Admin sign in' : 'Create admin account'}
+            {passwordSetupMode
+              ? resetMode ? 'Create a new password' : 'Set your admin password'
+              : isForgotPassword ? 'Reset your password' : 'Admin sign in'}
           </h1>
           <p className="text-xs text-brand-text-secondary">
             Manage the Uloko menu and orders.
           </p>
         </div>
 
-        {/* Mode Switcher (Sign In vs Register) */}
-        <div className="flex items-center justify-center p-1 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setErrorMessage('');
-            }}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              mode === 'login'
-                ? 'bg-brand-text-primary text-brand-bg-surface shadow-xs'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setErrorMessage('');
-            }}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              mode === 'register'
-                ? 'bg-brand-text-primary text-brand-bg-surface shadow-xs'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'
-            }`}
-          >
-            Create Admin
-          </button>
-        </div>
-
         {/* Credentials Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          
-          {mode === 'register' && (
+          {!passwordSetupMode && (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-brand-text-primary">
-                Full Name
+                Staff Email
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="text"
+                  type="email"
                   required
-                  placeholder="e.g. Chef Chike Okonjo"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="staff@uloko.kitchen"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full text-xs pl-9 pr-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
                 />
               </div>
             </div>
           )}
 
+          {!isForgotPassword && (
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-brand-text-primary">
-              Staff Email
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                required
-                placeholder="staff@uloko.kitchen"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full text-xs pl-9 pr-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-brand-text-primary">
-              Password
+              {passwordSetupMode ? 'Create password' : 'Password'}
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
@@ -143,29 +119,68 @@ export const AdminLoginPage: React.FC = () => {
               />
             </div>
           </div>
+          )}
+
+          {passwordSetupMode && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-brand-text-primary">Confirm password</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Repeat your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full text-xs pl-9 pr-3 py-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
+                />
+              </div>
+            </div>
+          )}
 
           {errorMessage && (
-            <div className="p-2.5 rounded-brand bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-red-800 font-medium">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-700" />
+            <div className="alert-danger p-2.5 rounded-brand border flex items-center gap-2 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="p-2.5 rounded-brand bg-brand-status-success/10 border border-brand-status-success/30 text-brand-status-success text-xs font-medium">
+              {successMessage}
             </div>
           )}
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.99] disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-brand bg-brand-text-primary hover:opacity-90 text-brand-bg-surface font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50"
           >
             <span>
               {isLoading
                 ? 'Processing...'
-                : mode === 'login'
-                ? 'Sign In'
-                : 'Create Admin Account'}
+                : passwordSetupMode ? 'Save password' : isForgotPassword ? 'Send reset email' : 'Sign In'}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+
+        {!passwordSetupMode && !isForgotPassword && (
+          <div className="text-center -mt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(true);
+                setErrorMessage('');
+                setSuccessMessage('');
+              }}
+              className="text-xs text-brand-text-secondary hover:text-brand-text-primary underline underline-offset-2"
+            >
+              Forgot password?
+            </button>
+          </div>
+        )}
 
         <div className="text-center pt-2">
           <Link

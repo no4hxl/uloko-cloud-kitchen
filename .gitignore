@@ -26,6 +26,12 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Supabase local temp cache
+supabase/.temp/
+
+# Vercel local link
+.vercel/
+
 # Editor directories
 .vscode/*
 !.vscode/extensions.json

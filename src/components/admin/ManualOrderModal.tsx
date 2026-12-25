@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Product, FulfilmentType, OrderSource, CartItem } from '@/types';
+import React, { useEffect, useState } from 'react';
+import { Product, OrderSource, CartItem } from '@/types';
 import { submitOrder } from '@/services/orderService';
 import { formatKoboToNaira } from '@/utils/formatters';
+import { DEFAULT_DELIVERY_FEE_KOBO, fetchDeliveryFeeKobo } from '@/services/settingsService';
 import { X, Plus, Minus, Check, MessageSquare, PhoneCall, AlertCircle } from 'lucide-react';
 
 interface ManualOrderModalProps {
@@ -20,12 +21,16 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [orderSource, setOrderSource] = useState<OrderSource>('whatsapp');
-  const [fulfilmentType, setFulfilmentType] = useState<FulfilmentType>('delivery');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [configuredDeliveryFeeKobo, setConfiguredDeliveryFeeKobo] = useState(DEFAULT_DELIVERY_FEE_KOBO);
+
+  useEffect(() => {
+    fetchDeliveryFeeKobo().then(setConfiguredDeliveryFeeKobo);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -55,7 +60,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
     0
   );
 
-  const deliveryFeeKobo = fulfilmentType === 'delivery' && selectedItems.length > 0 ? 100000 : 0;
+  const deliveryFeeKobo = selectedItems.length > 0 ? configuredDeliveryFeeKobo : 0;
   const totalKobo = subtotalKobo + deliveryFeeKobo;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -77,7 +82,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
       return;
     }
 
-    if (fulfilmentType === 'delivery' && (!deliveryAddress.trim() || deliveryAddress.trim().length < 5)) {
+    if (!deliveryAddress.trim() || deliveryAddress.trim().length < 5) {
       setErrorMessage('Please enter complete delivery address.');
       return;
     }
@@ -88,8 +93,8 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
       await submitOrder({
         customerName,
         customerPhone,
-        fulfilmentType,
-        deliveryAddress: fulfilmentType === 'delivery' ? deliveryAddress : 'Uloko Central Kitchen (Pickup)',
+        fulfilmentType: 'delivery',
+        deliveryAddress,
         deliveryNotes,
         items: selectedItems,
         subtotalKobo,
@@ -173,37 +178,6 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
               </div>
             </div>
 
-            {/* Fulfilment */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-brand-text-primary">
-                Fulfilment Mode
-              </label>
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-brand bg-brand-bg-elevated border border-brand-border-subtle">
-                <button
-                  type="button"
-                  onClick={() => setFulfilmentType('delivery')}
-                  className={`py-1.5 px-3 rounded-md text-xs font-semibold transition-all ${
-                    fulfilmentType === 'delivery'
-                      ? 'bg-brand-text-primary text-brand-bg-surface'
-                      : 'text-brand-text-secondary hover:text-brand-text-primary'
-                  }`}
-                >
-                  Doorstep Delivery
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFulfilmentType('pickup')}
-                  className={`py-1.5 px-3 rounded-md text-xs font-semibold transition-all ${
-                    fulfilmentType === 'pickup'
-                      ? 'bg-brand-text-primary text-brand-bg-surface'
-                      : 'text-brand-text-secondary hover:text-brand-text-primary'
-                  }`}
-                >
-                  Kitchen Pickup
-                </button>
-              </div>
-            </div>
-
           </div>
 
           {/* Customer Info */}
@@ -227,16 +201,14 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
               />
             </div>
 
-            {fulfilmentType === 'delivery' && (
-              <input
+            <input
                 type="text"
                 required
                 placeholder="Delivery Address *"
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 className="w-full text-xs px-3 py-2 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
-              />
-            )}
+            />
 
             <input
               type="text"
@@ -299,11 +271,9 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
           <div className="p-3 rounded-brand bg-brand-bg-elevated/70 border border-brand-border-subtle flex items-center justify-between text-xs font-semibold">
             <div className="space-y-0.5">
               <span className="text-brand-text-secondary">Subtotal: {formatKoboToNaira(subtotalKobo)}</span>
-              {fulfilmentType === 'delivery' && (
-                <span className="text-brand-text-secondary block text-[11px]">
-                  Delivery Fee: {formatKoboToNaira(deliveryFeeKobo)}
-                </span>
-              )}
+              <span className="text-brand-text-secondary block text-[11px]">
+                Delivery Fee: {formatKoboToNaira(deliveryFeeKobo)}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-xs uppercase text-brand-text-secondary block">Total Due:</span>
@@ -314,8 +284,8 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
           </div>
 
           {errorMessage && (
-            <div className="p-2.5 rounded-brand bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-red-800 font-medium">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-700" />
+            <div className="alert-danger p-2.5 rounded-brand border flex items-center gap-2 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -332,7 +302,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || selectedItems.length === 0}
-              className="py-2.5 px-5 rounded-brand bg-brand-text-primary hover:bg-black text-brand-bg-surface text-xs font-semibold disabled:opacity-50 transition-all flex items-center gap-1.5"
+              className="py-2.5 px-5 rounded-brand bg-brand-text-primary hover:opacity-90 text-brand-bg-surface text-xs font-semibold disabled:opacity-50 transition-all flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>{isSubmitting ? 'Logging Ticket...' : 'Add to Kitchen Queue'}</span>

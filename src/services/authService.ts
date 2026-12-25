@@ -1,37 +1,10 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { StaffRole } from '@/types';
-
 export interface StaffProfile {
   id: string;
   email: string;
   fullName: string;
-  role: StaffRole;
   isActive: boolean;
 }
-
-export const DEMO_STAFF_PROFILES: Record<string, StaffProfile> = {
-  'owner@uloko.kitchen': {
-    id: 'demo-staff-owner',
-    email: 'owner@uloko.kitchen',
-    fullName: 'Chef Chike (Owner)',
-    role: 'owner',
-    isActive: true,
-  },
-  'manager@uloko.kitchen': {
-    id: 'demo-staff-manager',
-    email: 'manager@uloko.kitchen',
-    fullName: 'Folake Adeyemi (Manager)',
-    role: 'manager',
-    isActive: true,
-  },
-  'kitchen@uloko.kitchen': {
-    id: 'demo-staff-kitchen',
-    email: 'kitchen@uloko.kitchen',
-    fullName: 'Ibrahim Musa (Kitchen Lead)',
-    role: 'kitchen_staff',
-    isActive: true,
-  },
-};
 
 /**
  * Sign in staff member
@@ -59,6 +32,11 @@ export async function signInStaff(
       );
     }
 
+    if (!authData.user.email_confirmed_at) {
+      await supabase.auth.signOut();
+      throw new Error('Please verify your email address before signing in.');
+    }
+
     // Verify staff profile in database
     const { data: profile, error: profileError } = await supabase
       .from('staff_profiles')
@@ -70,26 +48,11 @@ export async function signInStaff(
       console.warn('Profile fetch warning:', profileError.message);
     }
 
-    // If account exists in Auth but not in staff_profiles yet, auto-provision
+    // An Auth account is not enough to access the admin portal. It must have
+    // an active staff profile created through the approved admin invitation flow.
     if (!profile) {
-      const defaultRole: StaffRole = 'owner';
-      const defaultName = authData.user.user_metadata?.full_name || cleanEmail.split('@')[0];
-
-      await supabase.from('staff_profiles').upsert({
-        id: authData.user.id,
-        email: cleanEmail,
-        full_name: defaultName,
-        role: defaultRole,
-        is_active: true,
-      });
-
-      return {
-        id: authData.user.id,
-        email: cleanEmail,
-        fullName: defaultName,
-        role: defaultRole,
-        isActive: true,
-      };
+      await supabase.auth.signOut();
+      throw new Error('This account is not approved for the Uloko admin portal. Please ask an active admin to invite you.');
     }
 
     if (!profile.is_active) {
@@ -101,7 +64,6 @@ export async function signInStaff(
       id: profile.id,
       email: profile.email,
       fullName: profile.full_name,
-      role: profile.role,
       isActive: profile.is_active,
     };
   }
@@ -116,61 +78,6 @@ export async function signInStaff(
     id: `staff-${Date.now()}`,
     email: cleanEmail,
     fullName: cleanEmail.split('@')[0].toUpperCase(),
-    role: 'kitchen_staff',
-    isActive: true,
-  };
-}
-
-/**
- * Register a new staff member account in Supabase
- */
-export async function registerStaff(
-  fullName: string,
-  email: string,
-  password: string,
-  role: StaffRole = 'kitchen_staff'
-): Promise<StaffProfile> {
-  const cleanEmail = email.trim().toLowerCase();
-
-  if (isSupabaseConfigured && supabase) {
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: {
-        data: {
-          full_name: fullName.trim(),
-        },
-      },
-    });
-
-    if (authError || !authData.user) {
-      throw new Error(authError?.message || 'Failed to create staff account.');
-    }
-
-    // Auto-provision profile
-    await supabase.from('staff_profiles').upsert({
-      id: authData.user.id,
-      email: cleanEmail,
-      full_name: fullName.trim(),
-      role: role,
-      is_active: true,
-    });
-
-    return {
-      id: authData.user.id,
-      email: cleanEmail,
-      fullName: fullName.trim(),
-      role: role,
-      isActive: true,
-    };
-  }
-
-  // Offline simulation
-  return {
-    id: `staff-${Date.now()}`,
-    email: cleanEmail,
-    fullName: fullName.trim(),
-    role: role,
     isActive: true,
   };
 }
@@ -183,6 +90,30 @@ export async function signOutStaff(): Promise<void> {
       // ignore
     }
   }
+}
+
+export async function inviteAdmin(fullName: string, email: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  const { error } = await supabase.functions.invoke('invite-admin', {
+    body: {
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+    },
+  });
+
+  if (error) throw new Error(error.message || 'Could not send the admin invitation.');
+}
+
+export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase authentication is not configured.');
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+  if (error) throw new Error(error.message || 'Could not send the password reset email.');
 }
 
 export async function fetchCurrentStaffProfile(
@@ -205,7 +136,6 @@ export async function fetchCurrentStaffProfile(
       id: data.id,
       email: data.email,
       fullName: data.full_name,
-      role: data.role,
       isActive: data.is_active,
     };
   } catch {

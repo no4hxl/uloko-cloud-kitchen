@@ -10,10 +10,12 @@ import { HomePage } from '@/pages/customer/HomePage';
 import { OrderConfirmationPage } from '@/pages/customer/OrderConfirmationPage';
 import { KitchenDashboardPage } from '@/pages/admin/KitchenDashboardPage';
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
       <AuthProvider>
         <CartProvider>
           <div className="min-h-screen flex flex-col bg-brand-bg-primary text-brand-text-primary font-sans antialiased">
@@ -48,6 +50,7 @@ export const App: React.FC = () => {
           </div>
         </CartProvider>
       </AuthProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 };

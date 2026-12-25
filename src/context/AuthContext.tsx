@@ -3,7 +3,6 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   StaffProfile,
   signInStaff,
-  registerStaff,
   signOutStaff,
   fetchCurrentStaffProfile,
 } from '@/services/authService';
@@ -12,7 +11,6 @@ interface AuthContextType {
   staff: StaffProfile | null;
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<void>;
-  register: (name: string, email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -23,6 +21,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [staff, setStaff] = useState<StaffProfile | null>(() => {
+    if (isSupabaseConfigured) return null;
+
     try {
       const stored = localStorage.getItem(LOCAL_STAFF_STORAGE_KEY);
       return stored ? JSON.parse(stored) : null;
@@ -32,6 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isSessionVerified, setIsSessionVerified] = useState(!isSupabaseConfigured);
 
   // Sync Supabase Auth state if configured
   useEffect(() => {
@@ -45,11 +46,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const profile = await fetchCurrentStaffProfile(session.user.id);
             if (isMounted && profile) {
               setStaff(profile);
-              localStorage.setItem(LOCAL_STAFF_STORAGE_KEY, JSON.stringify(profile));
+              setIsSessionVerified(true);
+            } else if (isMounted) {
+              setStaff(null);
+              setIsSessionVerified(false);
             }
+          } else if (isMounted) {
+            setStaff(null);
+            setIsSessionVerified(false);
+            localStorage.removeItem(LOCAL_STAFF_STORAGE_KEY);
           }
         } catch (err) {
           console.error('Session retrieval error:', err);
+          if (isMounted) {
+            setStaff(null);
+            setIsSessionVerified(false);
+          }
         }
       }
       if (isMounted) setIsLoading(false);
@@ -64,13 +76,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const profile = await fetchCurrentStaffProfile(session.user.id);
             if (isMounted && profile) {
               setStaff(profile);
-              localStorage.setItem(LOCAL_STAFF_STORAGE_KEY, JSON.stringify(profile));
+              setIsSessionVerified(true);
+            } else if (isMounted) {
+              setStaff(null);
+              setIsSessionVerified(false);
             }
           } else {
-            // Keep local demo session intact if signing out from unknown origin
-            const stored = localStorage.getItem(LOCAL_STAFF_STORAGE_KEY);
-            if (!stored && isMounted) {
+            if (isMounted) {
               setStaff(null);
+              setIsSessionVerified(false);
+              localStorage.removeItem(LOCAL_STAFF_STORAGE_KEY);
             }
           }
         }
@@ -94,18 +109,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const profile = await signInStaff(email, pass);
       setStaff(profile);
-      localStorage.setItem(LOCAL_STAFF_STORAGE_KEY, JSON.stringify(profile));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const register = async (name: string, email: string, pass: string) => {
-    setIsLoading(true);
-    try {
-      const profile = await registerStaff(name, email, pass);
-      setStaff(profile);
-      localStorage.setItem(LOCAL_STAFF_STORAGE_KEY, JSON.stringify(profile));
+      setIsSessionVerified(true);
+      if (!isSupabaseConfigured) {
+        localStorage.setItem(LOCAL_STAFF_STORAGE_KEY, JSON.stringify(profile));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -116,6 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await signOutStaff();
       setStaff(null);
+      setIsSessionVerified(false);
       localStorage.removeItem(LOCAL_STAFF_STORAGE_KEY);
     } finally {
       setIsLoading(false);
@@ -128,9 +136,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         staff,
         isLoading,
         login,
-        register,
         logout,
-        isAuthenticated: Boolean(staff && staff.isActive),
+        isAuthenticated: Boolean(staff && staff.isActive && isSessionVerified),
       }}
     >
       {children}

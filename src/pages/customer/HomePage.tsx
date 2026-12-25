@@ -1,17 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { fetchCategories, fetchProducts } from '@/services/menuService';
+import React, { useState, useEffect } from 'react';
+import { fetchProducts } from '@/services/menuService';
 import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
-import { Category, Product } from '@/types';
-import { Search, Plus, Minus, Sparkles, Loader2, UtensilsCrossed, ImageOff } from 'lucide-react';
+import { Product } from '@/types';
+import { Plus, Minus, Sparkles, Loader2, UtensilsCrossed, ImageOff } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { addItem, updateQuantity, getItemQuantity } = useCart();
-  const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch live menu strictly from Supabase database
@@ -20,12 +16,8 @@ export const HomePage: React.FC = () => {
     async function loadMenu() {
       setIsLoading(true);
       try {
-        const [cats, prods] = await Promise.all([
-          fetchCategories(),
-          fetchProducts(),
-        ]);
+        const prods = await fetchProducts();
         if (isMounted) {
-          setCategories(cats);
           setProducts(prods);
         }
       } catch (err) {
@@ -41,18 +33,6 @@ export const HomePage: React.FC = () => {
       isMounted = false;
     };
   }, []);
-
-  // Filter products by category and search
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const matchesCategory =
-        selectedCategory === 'all' || product.categoryId === selectedCategory;
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    });
-  }, [products, selectedCategory, searchQuery]);
 
   return (
     <div className="min-w-0 pb-24">
@@ -70,64 +50,20 @@ export const HomePage: React.FC = () => {
           </h1>
 
           <p className="text-sm sm:text-base text-brand-text-secondary max-w-2xl mx-auto">
-            Charred firewood jollof, slow-roasted suya ram ribs, and rich native soups prepared fresh in our Abuja cloud kitchen and delivered to your doorstep.
+            Charred firewood jollof, slow-roasted suya ram ribs, and rich native soups prepared fresh in our Lagos cloud kitchen and delivered to your doorstep.
           </p>
 
-          {/* Quick Search */}
-          <div className="max-w-md mx-auto pt-2">
-            <div className="relative">
-              <Search className="w-4 h-4 text-brand-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search dishes or ingredients (e.g., Jollof, Suya, Zobo)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-brand-bg-surface border border-brand-border-subtle text-xs sm:text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-accent-primary/20 focus:border-brand-accent-primary"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="text-xs text-brand-text-secondary absolute right-3.5 top-1/2 -translate-y-1/2 hover:text-brand-text-primary"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* Sticky Category Filter Bar */}
-      <nav aria-label="Menu categories" className="sticky top-16 z-30 bg-brand-bg-primary/95 backdrop-blur-md border-b border-brand-border-subtle py-3 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {categories.map((cat) => {
-            const isActive = selectedCategory === cat.slug;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.slug)}
-                className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
-                  isActive
-                    ? 'bg-brand-text-primary text-brand-bg-surface shadow-subtle'
-                    : 'bg-brand-bg-surface hover:bg-brand-bg-elevated text-brand-text-secondary border border-brand-border-subtle'
-                }`}
-              >
-                {cat.name}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Main Menu Grid with strict responsive container and column alignment */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="flex items-center justify-between mb-6 pb-2 border-b border-brand-border-subtle/50">
-          <h2 className="font-serif font-bold text-xl sm:text-2xl text-brand-text-primary">
-            {categories.find((c) => c.slug === selectedCategory)?.name || 'Menu'}
+        <div className="flex items-center justify-center gap-3 mb-6 pb-3 border-b border-brand-border-subtle/50">
+          <span className="h-px w-10 sm:w-16 bg-brand-accent-primary/60" aria-hidden="true" />
+          <h2 className="font-serif italic font-bold text-2xl sm:text-3xl md:text-4xl text-brand-text-primary tracking-[0.08em] text-center">
+            Menu
           </h2>
-          <span className="text-xs text-brand-text-secondary tabular-numbers">
-            {filteredProducts.length} dish{filteredProducts.length === 1 ? '' : 'es'} available
-          </span>
+          <span className="h-px w-10 sm:w-16 bg-brand-accent-primary/60" aria-hidden="true" />
         </div>
 
         {isLoading ? (
@@ -135,29 +71,19 @@ export const HomePage: React.FC = () => {
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-accent-primary" />
             <p className="text-sm font-medium text-brand-text-secondary">Loading live dishes from kitchen...</p>
           </div>
-        ) : filteredProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           <div className="text-center py-16 bg-brand-bg-surface rounded-card border border-brand-border-subtle p-8 max-w-lg mx-auto">
             <UtensilsCrossed className="w-10 h-10 text-brand-text-secondary/60 mx-auto mb-3" />
             <p className="font-serif text-lg font-bold text-brand-text-primary mb-1">
-              {products.length === 0 ? 'No dishes in the kitchen yet' : 'No dishes found'}
+              No meals available, come back later
             </p>
-            <p className="text-xs text-brand-text-secondary leading-relaxed mb-4">
-              {products.length === 0
-                ? 'Your live Supabase database is connected with 0 dishes. Open the staff portal to create your first delicious dish.'
-                : 'Try adjusting your search query or switching categories.'}
+            <p className="text-xs text-brand-text-secondary leading-relaxed">
+              Our kitchen menu is currently being updated. Please check back shortly.
             </p>
-            {products.length === 0 && (
-              <Link
-                to="/admin/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-text-primary text-brand-bg-surface text-xs font-semibold hover:bg-black transition-colors"
-              >
-                Go to Kitchen Portal to Add Dish →
-              </Link>
-            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredProducts.map((product) => {
+            {products.map((product) => {
               const qty = getItemQuantity(product.id);
               const isAvailable = product.isAvailable;
 
@@ -202,24 +128,6 @@ export const HomePage: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Tags */}
-                    {product.tags && product.tags.length > 0 && (
-                      <div className="absolute top-3 left-3 flex flex-wrap gap-1">
-                        {product.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase ${
-                              tag.includes('Sold Out')
-                                ? 'bg-red-800 text-white'
-                                : 'bg-brand-text-primary text-brand-bg-surface'
-                            }`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
                     {!isAvailable && (
                       <div className="absolute inset-0 bg-brand-text-primary/60 backdrop-blur-[2px] flex items-center justify-center">
                         <span className="px-3 py-1 rounded-full bg-brand-bg-surface text-brand-text-primary font-bold text-xs uppercase tracking-wider">
@@ -251,7 +159,7 @@ export const HomePage: React.FC = () => {
                         qty === 0 ? (
                           <button
                             onClick={() => addItem(product)}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-text-primary hover:bg-black text-brand-bg-surface text-xs font-semibold transition-transform active:scale-95"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-text-primary hover:opacity-90 text-brand-bg-surface text-xs font-semibold transition-all active:scale-95"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add</span>

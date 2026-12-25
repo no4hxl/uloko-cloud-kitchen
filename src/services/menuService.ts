@@ -1,30 +1,45 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { Category, Product } from '@/types';
+import { Product } from '@/types';
 
 export type ProductInput = {
   name: string;
   slug: string;
   description: string;
   priceKobo: number;
-  categoryId: string;
   imageUrl: string;
 };
 
-function mapCategory(category: any): Category {
-  return {
-    id: category.id,
-    name: category.name,
-    slug: category.slug,
-    description: category.description,
-    sortOrder: category.sort_order,
-    isActive: category.is_active,
-  };
+const PRODUCT_IMAGE_BUCKET = 'meal-images';
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+export async function uploadProductImage(file: File): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Meal photos must be JPG, PNG, or WebP images.');
+  }
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    throw new Error('Meal photos must be 5MB or smaller.');
+  }
+
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const filePath = `${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+  if (error) throw new Error(error.message);
+
+  const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
 }
 
 function mapProduct(product: any): Product {
   return {
     id: product.id,
-    categoryId: product.category_id,
     name: product.name,
     slug: product.slug,
     description: product.description,
@@ -32,38 +47,7 @@ function mapProduct(product: any): Product {
     imageUrl: product.image_url,
     isAvailable: product.is_available,
     isArchived: product.is_archived,
-    tags: product.tags || [],
   };
-}
-
-/**
- * Fetch categories strictly from Supabase
- */
-export async function fetchCategories(): Promise<Category[]> {
-  const defaultAllTab: Category = {
-    id: 'cat-all',
-    name: 'All Dishes',
-    slug: 'all',
-    sortOrder: 0,
-    isActive: true,
-  };
-
-  if (!isSupabaseConfigured || !supabase) {
-    return [defaultAllTab];
-  }
-
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
-
-  if (error) {
-    console.error('Failed to fetch categories from database:', error.message);
-    return [defaultAllTab];
-  }
-
-  return [defaultAllTab, ...(data || []).map(mapCategory)];
 }
 
 /**
@@ -105,7 +89,6 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   const { data, error } = await supabase
     .from('products')
     .insert({
-      category_id: input.categoryId || null,
       name: input.name.trim(),
       slug: input.slug.trim(),
       description: input.description.trim(),
@@ -125,7 +108,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 /**
  * Update an existing dish in Supabase
  */
-export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
+export async function updateProduct(id: string, input: ProductInput, previousImageUrl?: string): Promise<Product> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase database is not configured in .env.');
   }
@@ -133,7 +116,6 @@ export async function updateProduct(id: string, input: ProductInput): Promise<Pr
   const { data, error } = await supabase
     .from('products')
     .update({
-      category_id: input.categoryId || null,
       name: input.name.trim(),
       slug: input.slug.trim(),
       description: input.description.trim(),
@@ -146,6 +128,18 @@ export async function updateProduct(id: string, input: ProductInput): Promise<Pr
     .single();
 
   if (error) throw new Error(error.message);
+
+  if (previousImageUrl && previousImageUrl !== input.imageUrl) {
+    const marker = `/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/`;
+    const markerIndex = previousImageUrl.indexOf(marker);
+    if (markerIndex >= 0) {
+      const oldPath = previousImageUrl.slice(markerIndex + marker.length).split('?')[0];
+      if (oldPath) {
+        await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([oldPath]);
+      }
+    }
+  }
+
   return mapProduct(data);
 }
 
