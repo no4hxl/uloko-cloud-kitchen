@@ -1,6 +1,11 @@
+/**
+ * Order submission, kitchen dashboard fetching, status/payment updates,
+ * and Supabase Realtime subscription service.
+ */
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { CartItem, DeliveryFeePaymentMethod, FulfilmentType, OrderStatus, OrderSource, PaymentStatus } from '@/types';
 
+/** Input payload for creating an order from customer checkout or manual kitchen entry. */
 export interface CreateOrderParams {
   idempotencyKey?: string;
   customerName: string;
@@ -255,6 +260,7 @@ export async function updateOrderStatus(
   }
 }
 
+/** Records a partial or full payment amount for an order via `mark_order_payment` RPC. */
 export async function updateOrderPaymentStatus(
   orderId: string,
   amountPaidKobo: number,
@@ -275,6 +281,7 @@ export async function updateOrderPaymentStatus(
   return true;
 }
 
+/** Saves or clears internal kitchen/admin notes on an order. */
 export async function updateOrderAdminNote(orderId: string, note: string): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return true;
 

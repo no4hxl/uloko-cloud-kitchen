@@ -8,6 +8,8 @@ Business decision: production SMTP and Paystack are intentionally deferred until
 
 Current customer-pricing decision: delivery fees are confirmed on WhatsApp after the customer submits their address. The cart shows this explicitly and does not present the temporary fee as final. Address-based delivery pricing will be added with Paystack.
 
+Current payment policy: payment confirms the order through WhatsApp; payment on delivery is not accepted. Paystack will replace the interim WhatsApp transfer flow in a later phase.
+
 ## 1. Admin authentication
 
 - [x] Remove public admin signup from the login screen.
@@ -73,7 +75,7 @@ Never put SMTP credentials in the frontend .env file.
 - [ ] Add payment changes to order audit history and run the Supabase migration.
 - [ ] Validate allowed order-status transitions on the server.
 - [ ] Prevent duplicate WhatsApp orders caused by retries or double-clicks and test the idempotency retry path.
-- [ ] Add rate limiting or abuse protection to anonymous order creation.
+- [x] Add database-backed rate limiting to anonymous order creation.
 - [x] Keep guest checkout; do not require customer accounts as a replacement for rate limiting.
 - [ ] Decide how long customer information and order history should be retained.
 

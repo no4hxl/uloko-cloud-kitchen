@@ -12,6 +12,10 @@ interface ManualOrderModalProps {
   onOrderCreated: () => void;
 }
 
+/**
+ * Admin modal for logging offline orders (WhatsApp or phone call) directly into
+ * the kitchen queue so all orders share the same Supabase order pipeline.
+ */
 export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
   isOpen,
   onClose,
@@ -34,6 +38,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
 
   if (!isOpen) return null;
 
+  /** Increments or decrements the selected quantity for a dish in the manual order form. */
   const setItemQty = (prodId: string, delta: number) => {
     setQuantities((prev) => {
       const cur = prev[prodId] || 0;
@@ -63,6 +68,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
   const deliveryFeeKobo = selectedItems.length > 0 ? configuredDeliveryFeeKobo : 0;
   const totalKobo = subtotalKobo + deliveryFeeKobo;
 
+  /** Validates inputs and submits the manual order to Supabase via `submitOrder`. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');

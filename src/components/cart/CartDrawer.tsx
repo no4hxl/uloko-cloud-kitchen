@@ -15,6 +15,12 @@ import {
   ImageOff,
 } from 'lucide-react';
 
+/**
+ * Slide-out customer bag & checkout drawer.
+ * Lets customers adjust item quantities, enter delivery details, persists the
+ * order via `submitOrder` with idempotency protection, and opens WhatsApp
+ * with a pre-filled order summary for payment & delivery confirmation.
+ */
 export const CartDrawer: React.FC = () => {
   const {
     items,
@@ -141,9 +147,9 @@ export const CartDrawer: React.FC = () => {
       const paymentBreakdown = `*Amount to transfer now:* ${formatKoboToNaira(subtotalKobo)}\n*Delivery fee:* To be confirmed on WhatsApp`;
       const message = `Hello Uloko Kitchen! 🍲\n\nI would like to place an order:\n\n*Order Reference:* ${orderNumber}\n\n${itemsSummary}\n\n*Subtotal:* ${formatKoboToNaira(
       subtotalKobo
-    )}\n${fulfilmentLabel}\n*Delivery Fee:* To be confirmed on WhatsApp\n*Meal Total Due Now:* ${formatKoboToNaira(
+      )}\n${fulfilmentLabel}\n*Delivery Fee:* To be confirmed on WhatsApp\n*Meal Total Due Now:* ${formatKoboToNaira(
         savedTotalKobo
-      )}\n${paymentBreakdown}\n*Payment Method:* Bank transfer via WhatsApp\n*Payment Instructions:* Please send your account details and transfer instructions here.\n\n*Customer Name:* ${customerName}\n*Email:* ${customerEmail}\n*Phone:* ${customerPhone}\n${destinationDetails}\n\nPlease confirm kitchen preparation, payment details, and timing!`;
+      )}\n${paymentBreakdown}\n*Payment Method:* Bank transfer via WhatsApp\n*Payment policy:* Payment confirms the order. No payment on delivery.\n*Payment Instructions:* Please send your account details and transfer instructions here.\n\n*Customer Name:* ${customerName}\n*Email:* ${customerEmail}\n*Phone:* ${customerPhone}\n${destinationDetails}\n\nPlease confirm kitchen preparation, payment details, and timing!`;
 
     const encoded = encodeURIComponent(message);
     const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE?.trim();
@@ -299,7 +305,7 @@ export const CartDrawer: React.FC = () => {
                 {/* Customer Details Form */}
                 <div className="space-y-2">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-text-secondary">
-                    Delivery Details (Cash upon delivery)
+                    Delivery Details (Payment required before dispatch)
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -380,8 +386,11 @@ export const CartDrawer: React.FC = () => {
           {/* Compact Pinned Action Footer */}
           {items.length > 0 && (
             <div className="flex-shrink-0 px-4 py-3 sm:px-5 sm:py-3.5 border-t border-brand-border-subtle bg-brand-bg-surface space-y-2">
+              <div className="p-2.5 rounded-brand bg-brand-status-warning/10 border border-brand-status-warning/30 text-brand-text-primary text-xs leading-relaxed">
+                <strong>Payment confirms your order.</strong> Please complete payment through WhatsApp after the kitchen confirms the details. We do not accept payment on delivery.
+              </div>
               <div className="flex items-center justify-between text-sm font-bold text-brand-text-primary">
-                <span>Total Due</span>
+                <span>Amount to transfer now</span>
                 <span className="tabular-numbers text-base font-serif">
                   {formatKoboToNaira(totalKobo)}
                 </span>
@@ -412,7 +421,7 @@ export const CartDrawer: React.FC = () => {
                   className="flex-1 py-2 px-3 rounded-brand bg-brand-bg-elevated hover:bg-brand-bg-primary/50 border border-brand-border-subtle text-brand-text-primary font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-wait"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-brand-accent-primary" />
-                  <span>{isWhatsAppSubmitting ? 'Preparing order...' : 'Pay on WhatsApp'}</span>
+                  <span>{isWhatsAppSubmitting ? 'Preparing order...' : 'Continue to WhatsApp to pay'}</span>
                 </button>
                 <div className="hidden sm:flex items-center gap-1 text-[11px] text-brand-text-secondary whitespace-nowrap">
                   <CheckCircle2 className="w-3.5 h-3.5 text-brand-status-success" />

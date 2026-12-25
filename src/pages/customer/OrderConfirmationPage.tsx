@@ -3,6 +3,11 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { CheckCircle2, Clock, Phone, ArrowLeft, Bike, MessageSquare } from 'lucide-react';
 
+/**
+ * Customer order confirmation page (`/order-confirmed`).
+ * Reads the most recent order summary from `sessionStorage`, displays the order
+ * reference number and meal total, and offers a WhatsApp link for order changes.
+ */
 export const OrderConfirmationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const orderRef = searchParams.get('ref') || 'ULK-ORDER';
@@ -93,13 +98,16 @@ export const OrderConfirmationPage: React.FC = () => {
 
             {/* Total Due */}
             <div className="pt-2 border-t border-brand-border-subtle flex justify-between text-sm font-bold text-brand-text-primary">
-              <span>Meal total due now</span>
+              <span>Amount to transfer now</span>
               <span className="tabular-numbers font-serif text-base">
                 {formatKoboToNaira(savedOrder.totalKobo)}
               </span>
             </div>
             <p className="text-[11px] text-brand-text-secondary text-right">
               Delivery fee will be confirmed with you on WhatsApp before dispatch.
+            </p>
+            <p className="text-[11px] font-semibold text-brand-status-warning text-right">
+              Payment confirms the order. No payment on delivery.
             </p>
           </div>
         )}

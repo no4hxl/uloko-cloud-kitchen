@@ -7,6 +7,11 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
 }
 
+/**
+ * Route guard for admin/kitchen pages.
+ * Shows a loading spinner while auth state is checked and redirects unauthenticated
+ * users to `/admin/login` while preserving their intended destination.
+ */
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
 }) => {

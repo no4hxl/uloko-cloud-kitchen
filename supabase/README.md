@@ -33,6 +33,7 @@ This guide walks you through setting up your free Supabase PostgreSQL database a
    - `production_security_hardening.sql`
    - `migrations/003_remove_legacy_definitions.sql`
    - `migrations/004_defer_delivery_fee_confirmation.sql`
+   - `migrations/005_anonymous_order_rate_limit.sql`
 6. You should see `Success. No rows returned` or a message confirming the tables, functions, and seed data were created.
 
 ---
@@ -51,6 +52,10 @@ The cleanup migrations remove the legacy `categories` table, `products.category_
 `staff_profiles.role`, and `restaurant_settings.pickup_address`. Orders are delivery-only.
 Delivery fees are currently recorded as zero and confirmed with the customer on WhatsApp;
 address-based pricing will be introduced with the Paystack phase.
+
+Anonymous checkout is protected by a database trigger that limits five order insert
+attempts per normalized phone number within ten minutes. Authenticated admin/manual
+orders are excluded from this limit.
 
 ---
 

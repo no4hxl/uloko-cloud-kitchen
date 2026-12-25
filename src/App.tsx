@@ -12,6 +12,11 @@ import { KitchenDashboardPage } from '@/pages/admin/KitchenDashboardPage';
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
+/**
+ * Root application shell.
+ * Wires up error boundaries, routing, authentication/cart contexts,
+ * and global customer UI (navbar, floating cart button, and slide-out cart drawer).
+ */
 export const App: React.FC = () => {
   return (
     <ErrorBoundary>

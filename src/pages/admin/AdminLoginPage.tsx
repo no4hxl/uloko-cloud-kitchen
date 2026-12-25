@@ -6,6 +6,11 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { requestPasswordReset } from '@/services/authService';
 import { Lock, Mail, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 
+/**
+ * Staff authentication page (`/admin/login`).
+ * Supports standard email/password sign-in, forgot-password reset requests,
+ * and first-time password setup / recovery links (`?setup=1` or `?reset=1`).
+ */
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

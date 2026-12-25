@@ -1,3 +1,9 @@
+/**
+ * Supabase client singleton.
+ * Reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Vite env vars,
+ * validates that they are real values (not `.env.example` placeholders),
+ * and exports `null` when unconfigured so the app can fail safely or use fallbacks.
+ */
 import { createClient } from '@supabase/supabase-js';
 
 const rawUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -13,6 +19,7 @@ export const isSupabaseConfigured = Boolean(
   !supabaseAnonKey.includes('your-anon')
 );
 
+/** Configured Supabase client instance, or `null` if env vars are missing/placeholder. */
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;

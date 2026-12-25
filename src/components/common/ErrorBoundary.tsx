@@ -4,6 +4,10 @@ type ErrorBoundaryState = {
   hasError: boolean;
 };
 
+/**
+ * Top-level React error boundary.
+ * Catches unexpected runtime rendering errors and renders a friendly recovery screen.
+ */
 export class ErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false };
 

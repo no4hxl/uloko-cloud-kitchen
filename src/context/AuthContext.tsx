@@ -17,8 +17,17 @@ interface AuthContextType {
 
 const LOCAL_STAFF_STORAGE_KEY = 'uloko_staff_session_v1';
 
+/**
+ * Authentication context for admin/kitchen staff.
+ * Manages session verification against Supabase Auth and the `staff_profiles` table,
+ * listens for auth state changes, and exposes `login`, `logout`, and `isAuthenticated`.
+ */
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Provides staff authentication state to the component tree.
+ * Falls back to localStorage only when Supabase is not configured.
+ */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [staff, setStaff] = useState<StaffProfile | null>(() => {
     if (isSupabaseConfigured) return null;
@@ -104,6 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  /** Authenticates a staff member with email/password and updates context state. */
   const login = async (email: string, pass: string) => {
     setIsLoading(true);
     try {
@@ -118,6 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  /** Signs out the current staff member and clears local session state. */
   const logout = async () => {
     setIsLoading(true);
     try {
@@ -145,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+/** Hook to access staff auth state and `login`/`logout` actions. Must be used inside `AuthProvider`. */
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

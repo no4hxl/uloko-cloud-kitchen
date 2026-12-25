@@ -5,6 +5,7 @@ type StoredScheme = 'light' | 'dark' | null;
 
 const STORAGE_KEY = 'color-scheme';
 
+/** Reads the user's explicit theme override (`light` | `dark`) from `localStorage`. */
 function getStoredScheme(): StoredScheme {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
@@ -14,11 +15,13 @@ function getStoredScheme(): StoredScheme {
   }
 }
 
+/** Detects the OS/browser preferred color scheme via `prefers-color-scheme`. */
 function getSystemScheme(): 'light' | 'dark' {
   if (typeof window === 'undefined' || !window.matchMedia) return 'light';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+/** Syncs `<meta name="color-scheme">` so CSS `light-dark()` tokens switch immediately. */
 function applyMetaScheme(scheme: StoredScheme) {
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {

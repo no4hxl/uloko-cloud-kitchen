@@ -4,6 +4,11 @@ import { useCart } from '@/context/CartContext';
 import { formatKoboToNaira } from '@/utils/formatters';
 import { ShoppingBag } from 'lucide-react';
 
+/**
+ * Persistent bottom-right floating bag button for the customer storefront.
+ * Displays item count and subtotal, and opens the slide-out `CartDrawer`.
+ * Hidden automatically on `/admin/*` routes.
+ */
 export const FloatingCartButton: React.FC = () => {
   const location = useLocation();
   const { totalItemCount, subtotalKobo, setIsCartOpen } = useCart();

@@ -1,4 +1,11 @@
+/**
+ * Staff authentication and admin account management service.
+ * Handles Supabase Auth sign-in/sign-out, `staff_profiles` verification,
+ * admin invitation via Edge Function, and password reset emails.
+ */
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
+/** Verified admin/kitchen staff record stored in `staff_profiles`. */
 export interface StaffProfile {
   id: string;
   email: string;
@@ -82,6 +89,7 @@ export async function signInStaff(
   };
 }
 
+/** Signs out the current staff session from Supabase Auth. */
 export async function signOutStaff(): Promise<void> {
   if (isSupabaseConfigured && supabase) {
     try {
@@ -92,6 +100,7 @@ export async function signOutStaff(): Promise<void> {
   }
 }
 
+/** Invokes the `invite-admin` Supabase Edge Function to email an invite to a new staff member. */
 export async function inviteAdmin(fullName: string, email: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase database is not configured in .env.');
@@ -107,6 +116,7 @@ export async function inviteAdmin(fullName: string, email: string): Promise<void
   if (error) throw new Error(error.message || 'Could not send the admin invitation.');
 }
 
+/** Sends a Supabase password reset email redirecting back to `redirectTo`. */
 export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase authentication is not configured.');
@@ -116,6 +126,7 @@ export async function requestPasswordReset(email: string, redirectTo: string): P
   if (error) throw new Error(error.message || 'Could not send the password reset email.');
 }
 
+/** Loads an authenticated user's `staff_profiles` row by Auth user ID; returns `null` if missing. */
 export async function fetchCurrentStaffProfile(
   userId: string
 ): Promise<StaffProfile | null> {

@@ -7,6 +7,11 @@ import {
   Store,
 } from 'lucide-react';
 
+/**
+ * Sticky top navigation bar.
+ * Shows the Uloko brand mark, centered prep-time badge on customer routes,
+ * light/dark theme toggle, and a storefront return link on admin routes.
+ */
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const isKitchenView = location.pathname.startsWith('/admin');

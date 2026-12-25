@@ -22,8 +22,14 @@ interface CartContextType {
 
 const CART_STORAGE_KEY = 'uloko_cart_v1';
 
+/**
+ * Shopping cart context for the customer storefront.
+ * Persists cart items in `localStorage`, fetches the configured flat delivery fee
+ * from `settingsService`, and exposes helpers to add, remove, and total items.
+ */
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+/** Provides cart state, totals, and drawer visibility controls to the app. */
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
@@ -50,6 +56,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     fetchDeliveryFeeKobo().then(setConfiguredDeliveryFeeKobo);
   }, []);
 
+  /** Adds one unit of an available product to the cart (or increments quantity if already present). */
   const addItem = (product: Product) => {
     if (!product.isAvailable) return;
     setItems((prev) => {
@@ -65,10 +72,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  /** Removes a product completely from the cart by its ID. */
   const removeItem = (productId: string) => {
     setItems((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
+  /** Sets a specific quantity for a cart item; removes it if quantity is 0 or less. */
   const updateQuantity = (productId: string, quantity: number) => {
     if (quantity <= 0) {
       removeItem(productId);
@@ -81,10 +90,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  /** Empties all items from the cart. */
   const clearCart = () => {
     setItems([]);
   };
 
+  /** Returns the current cart quantity for a given product ID (0 if not in cart). */
   const getItemQuantity = (productId: string): number => {
     const item = items.find((i) => i.product.id === productId);
     return item ? item.quantity : 0;
@@ -124,6 +135,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+/** Hook to read cart items, totals, and cart actions. Must be used inside `CartProvider`. */
 export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {

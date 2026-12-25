@@ -5,6 +5,11 @@ import { formatKoboToNaira } from '@/utils/formatters';
 import { Product } from '@/types';
 import { Plus, Minus, Sparkles, Loader2, UtensilsCrossed, ImageOff } from 'lucide-react';
 
+/**
+ * Public customer storefront (`/`).
+ * Displays the editorial hero, fetches active dishes from Supabase `products`,
+ * and lets customers add dishes or adjust quantities directly in their bag.
+ */
 export const HomePage: React.FC = () => {
   const { addItem, updateQuantity, getItemQuantity } = useCart();
   const [products, setProducts] = useState<Product[]>([]);

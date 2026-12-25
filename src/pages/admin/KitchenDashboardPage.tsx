@@ -37,10 +37,12 @@ const emptyForm: ProductForm = {
   imageUrl: '',
 };
 
+/** Converts a dish name into a URL-safe slug for the `products` table. */
 function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
+/** Populates the dish editor form state from an existing `Product` record. */
 function formFromProduct(product: Product): ProductForm {
   return {
     name: product.name,
@@ -50,6 +52,14 @@ function formFromProduct(product: Product): ProductForm {
   };
 }
 
+/**
+ * Staff Kitchen & Menu Operations Dashboard (`/admin/dashboard`).
+ * Provides two sections:
+ * 1. Orders: live order feed (with Supabase Realtime), status/payment updates,
+ *    search/date filtering, pagination, and internal admin notes.
+ * 2. Menu: create/edit dishes, upload meal photos, toggle stock, archive/restore,
+ *    and invite additional admin staff.
+ */
 export const KitchenDashboardPage: React.FC = () => {
   const { staff, logout } = useAuth();
   const [dashboardSection, setDashboardSection] = useState<'orders' | 'menu'>('orders');
@@ -84,6 +94,7 @@ export const KitchenDashboardPage: React.FC = () => {
   const [imagePreview, setImagePreview] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  /** Fetches all active and archived dishes for the menu management tab. */
   const loadMenu = async () => {
     setIsLoading(true);
     setErrorMessage('');
@@ -102,6 +113,7 @@ export const KitchenDashboardPage: React.FC = () => {
     loadMenu();
   }, []);
 
+  /** Fetches a paginated page of orders filtered by optional start/end dates. */
   const loadOrders = async (page = orderPage) => {
     setIsOrdersLoading(true);
     try {
@@ -157,6 +169,7 @@ export const KitchenDashboardPage: React.FC = () => {
   }, [filteredOrders, normalizedOrderSearch]);
   const orderPageCount = Math.max(Math.ceil(orderTotal / 25), 1);
 
+  /** Transitions an order to `delivered` or `cancelled` via secure RPC and updates local state. */
   const handleOrderStatus = async (order: LiveKitchenOrder, nextStatus: 'delivered' | 'cancelled') => {
     setErrorMessage('');
     const updated = await updateOrderStatus(order.id, order.status, nextStatus, staff?.id);
@@ -170,6 +183,7 @@ export const KitchenDashboardPage: React.FC = () => {
     setSuccessMessage(`Order ${order.orderNumber} marked as ${nextStatus}.`);
   };
 
+  /** Marks an order's meal or full total as collected based on delivery fee payment mode. */
   const handlePaymentStatus = async (order: LiveKitchenOrder) => {
     setErrorMessage('');
     const amountPaidKobo = order.deliveryFeePaymentMethod === 'on_delivery'
@@ -193,6 +207,7 @@ export const KitchenDashboardPage: React.FC = () => {
     setSuccessMessage(`Payment for ${order.orderNumber} was marked as received.`);
   };
 
+  /** Persists the edited internal admin note for the currently selected order. */
   const saveAdminNote = async () => {
     if (!selectedOrder) return;
     setIsSavingAdminNote(true);
@@ -227,6 +242,7 @@ export const KitchenDashboardPage: React.FC = () => {
     }
   };
 
+  /** Sends an admin invitation email via the `invite-admin` Edge Function. */
   const handleInviteAdmin = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMessage('');
@@ -271,6 +287,7 @@ export const KitchenDashboardPage: React.FC = () => {
     setImagePreview('');
   };
 
+  /** Toggles live stock availability (`isAvailable`) for a dish on the storefront. */
   const handleToggleStock = async (product: Product) => {
     const nextState = !product.isAvailable;
     try {
@@ -284,6 +301,7 @@ export const KitchenDashboardPage: React.FC = () => {
     }
   };
 
+  /** Validates dish fields, uploads any new photo, and creates or updates the dish in Supabase. */
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMessage('');
@@ -335,6 +353,7 @@ export const KitchenDashboardPage: React.FC = () => {
     }
   };
 
+  /** Soft-archives a dish so it is hidden from the public menu without breaking past orders. */
   const handleArchive = async (product: Product) => {
     setErrorMessage('');
     try {
@@ -346,6 +365,7 @@ export const KitchenDashboardPage: React.FC = () => {
     }
   };
 
+  /** Restores an archived dish back to the active menu. */
   const handleRestore = async (product: Product) => {
     setErrorMessage('');
     try {

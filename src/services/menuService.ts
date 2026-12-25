@@ -1,6 +1,12 @@
+/**
+ * Menu and meal-image management service.
+ * Provides CRUD operations against the `products` table and uploads/cleans up
+ * meal photos in the `meal-images` Supabase Storage bucket.
+ */
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Product } from '@/types';
 
+/** Payload required when creating or updating a menu item. */
 export type ProductInput = {
   name: string;
   slug: string;
@@ -13,6 +19,7 @@ const PRODUCT_IMAGE_BUCKET = 'meal-images';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
+/** Validates and uploads a meal photo (JPG/PNG/WebP, max 5MB) to Supabase Storage, returning its public URL. */
 export async function uploadProductImage(file: File): Promise<string> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase database is not configured in .env.');
@@ -37,6 +44,7 @@ export async function uploadProductImage(file: File): Promise<string> {
   return data.publicUrl;
 }
 
+/** Maps a snake_case `products` database row into the camelCase `Product` domain model. */
 function mapProduct(product: any): Product {
   return {
     id: product.id,

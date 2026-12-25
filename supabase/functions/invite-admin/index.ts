@@ -1,3 +1,8 @@
+/**
+ * Supabase Edge Function: `invite-admin`
+ * Verifies that the caller is an active admin in `staff_profiles`, invites a new
+ * admin user via Supabase Auth Admin API, and upserts their `staff_profiles` row.
+ */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const appUrl = Deno.env.get('APP_URL')?.trim().replace(/\/$/, '');
@@ -7,6 +12,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+/** Helper to return a JSON response with CORS headers. */
 function response(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
