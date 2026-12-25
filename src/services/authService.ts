@@ -13,6 +13,21 @@ export interface StaffProfile {
   isActive: boolean;
 }
 
+export type AdminUserStatus = 'pending' | 'active' | 'deactivated';
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  status: AdminUserStatus;
+  createdAt: string;
+  updatedAt: string;
+  invitedAt?: string | null;
+  emailConfirmedAt?: string | null;
+  lastSignInAt?: string | null;
+}
+
 /**
  * Sign in staff member
  * Always supports 1-click test credentials, and validates real Supabase Auth accounts
@@ -114,6 +129,19 @@ export async function inviteAdmin(fullName: string, email: string): Promise<void
   });
 
   if (error) throw new Error(error.message || 'Could not send the admin invitation.');
+}
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('list-admin-users', {
+    body: {},
+  });
+
+  if (error) throw new Error(error.message || 'Could not load admin users.');
+  return (data?.users || []) as AdminUser[];
 }
 
 /** Sends a Supabase password reset email redirecting back to `redirectTo`. */

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, CheckCircle2, Edit3, ImagePlus, ImageOff, LogOut, Plus, Search, X, ToggleLeft, ToggleRight, RotateCcw } from 'lucide-react';
+import { Archive, CheckCircle2, Edit3, ImagePlus, ImageOff, LogOut, Plus, Search, X, ToggleLeft, ToggleRight, RotateCcw, Users, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { inviteAdmin } from '@/services/authService';
+import { AdminUser, fetchAdminUsers, inviteAdmin } from '@/services/authService';
 import {
   archiveProduct,
   createProduct,
@@ -62,7 +62,7 @@ function formFromProduct(product: Product): ProductForm {
  */
 export const KitchenDashboardPage: React.FC = () => {
   const { staff, logout } = useAuth();
-  const [dashboardSection, setDashboardSection] = useState<'orders' | 'menu'>('orders');
+  const [dashboardSection, setDashboardSection] = useState<'orders' | 'menu' | 'admins'>('orders');
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<LiveKitchenOrder[]>([]);
   const [orderFilter, setOrderFilter] = useState<'pending' | 'delivered' | 'cancelled' | 'all'>('pending');
@@ -93,6 +93,8 @@ export const KitchenDashboardPage: React.FC = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [isAdminUsersLoading, setIsAdminUsersLoading] = useState(false);
 
   /** Fetches all active and archived dishes for the menu management tab. */
   const loadMenu = async () => {
@@ -139,6 +141,22 @@ export const KitchenDashboardPage: React.FC = () => {
       loadOrders(1);
     });
   }, [orderStartDate, orderEndDate]);
+
+  const loadAdminUsers = async () => {
+    setIsAdminUsersLoading(true);
+    setErrorMessage('');
+    try {
+      setAdminUsers(await fetchAdminUsers());
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not load admin users.');
+    } finally {
+      setIsAdminUsersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (dashboardSection === 'admins') loadAdminUsers();
+  }, [dashboardSection]);
 
   const activeProducts = useMemo(() => products.filter((product) => !product.isArchived), [products]);
   const archivedProducts = useMemo(() => products.filter((product) => product.isArchived), [products]);
@@ -382,10 +400,14 @@ export const KitchenDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif font-bold text-3xl text-brand-text-primary">
-            {dashboardSection === 'orders' ? 'Kitchen Dashboard' : 'Menu'}
+            {dashboardSection === 'orders' ? 'Kitchen Dashboard' : dashboardSection === 'menu' ? 'Menu' : 'Admin users'}
           </h1>
           <p className="text-sm text-brand-text-secondary mt-1">
-            {dashboardSection === 'orders' ? 'Track incoming orders and update their status.' : 'Add, edit, or archive the dishes customers can order.'}
+            {dashboardSection === 'orders'
+              ? 'Track incoming orders and update their status.'
+              : dashboardSection === 'menu'
+                ? 'Add, edit, or archive the dishes customers can order.'
+                : 'Review invited administrators and their access status.'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -428,6 +450,18 @@ export const KitchenDashboardPage: React.FC = () => {
           }`}
         >
           Menu
+        </button>
+        <button
+          type="button"
+          onClick={() => setDashboardSection('admins')}
+          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+            dashboardSection === 'admins'
+              ? 'bg-brand-text-primary text-brand-bg-surface shadow-subtle'
+              : 'bg-brand-bg-surface text-brand-text-secondary hover:text-brand-text-primary border border-brand-border-subtle'
+          }`}
+        >
+          <Users className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5" />
+          Admin users
         </button>
       </div>
 
@@ -661,7 +695,7 @@ export const KitchenDashboardPage: React.FC = () => {
             </div>
           )}
         </section>
-      ) : (
+      ) : dashboardSection === 'menu' ? (
         <>
       {/* Tab Switcher: Active Menu vs Archived */}
       <div className="flex items-center gap-2 border-b border-brand-border-subtle pb-3">
@@ -804,6 +838,70 @@ export const KitchenDashboardPage: React.FC = () => {
       )}
 
         </>
+      ) : (
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="font-serif font-bold text-2xl text-brand-text-primary">Invited administrators</h2>
+              <p className="text-sm text-brand-text-secondary mt-1">
+                Pending users must accept their invitation and create a password before signing in.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadAdminUsers}
+              disabled={isAdminUsersLoading}
+              className="self-start inline-flex items-center gap-1.5 px-3 py-2 rounded-brand border border-brand-border-subtle text-xs font-semibold text-brand-text-secondary hover:text-brand-text-primary disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isAdminUsersLoading ? 'animate-spin' : ''}`} />
+              Refresh users
+            </button>
+          </div>
+
+          {isAdminUsersLoading ? (
+            <div className="p-12 text-center text-sm text-brand-text-secondary">Loading admin users...</div>
+          ) : adminUsers.length === 0 ? (
+            <div className="p-12 text-center bg-brand-bg-surface rounded-card border border-brand-border-subtle">
+              <Users className="w-8 h-8 mx-auto mb-2 text-brand-text-secondary/60" />
+              <p className="font-serif font-bold text-lg text-brand-text-primary">No invited admins found</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto bg-brand-bg-surface rounded-card border border-brand-border-subtle">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-brand-border-subtle bg-brand-bg-elevated/60">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold text-brand-text-secondary">Name</th>
+                    <th className="px-4 py-3 font-semibold text-brand-text-secondary">Email</th>
+                    <th className="px-4 py-3 font-semibold text-brand-text-secondary">Status</th>
+                    <th className="px-4 py-3 font-semibold text-brand-text-secondary">Last sign-in</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adminUsers.map((admin) => (
+                    <tr key={admin.id} className="border-b last:border-b-0 border-brand-border-subtle">
+                      <td className="px-4 py-3 font-semibold text-brand-text-primary">{admin.fullName}</td>
+                      <td className="px-4 py-3 text-brand-text-secondary">{admin.email}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex px-2 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
+                          admin.status === 'active'
+                            ? 'badge-success'
+                            : admin.status === 'pending'
+                              ? 'bg-brand-status-warning/10 text-brand-status-warning border-brand-status-warning/30'
+                              : 'badge-danger'
+                        }`}>
+                          {admin.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-brand-text-secondary">
+                        {admin.lastSignInAt ? new Date(admin.lastSignInAt).toLocaleString() : 'Not signed in'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {isEditorOpen && (
