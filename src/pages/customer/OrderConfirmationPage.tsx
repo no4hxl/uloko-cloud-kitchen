@@ -93,11 +93,14 @@ export const OrderConfirmationPage: React.FC = () => {
 
             {/* Total Due */}
             <div className="pt-2 border-t border-brand-border-subtle flex justify-between text-sm font-bold text-brand-text-primary">
-              <span>Total Due (Cash upon delivery)</span>
+              <span>Meal total due now</span>
               <span className="tabular-numbers font-serif text-base">
                 {formatKoboToNaira(savedOrder.totalKobo)}
               </span>
             </div>
+            <p className="text-[11px] text-brand-text-secondary text-right">
+              Delivery fee will be confirmed with you on WhatsApp before dispatch.
+            </p>
           </div>
         )}
 

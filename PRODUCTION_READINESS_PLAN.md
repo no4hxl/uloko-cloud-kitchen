@@ -1,5 +1,15 @@
 # Uloko Production Readiness Plan
 
+## Approved production decisions
+
+- Customer checkout remains guest-friendly; customers do not need an account to browse, add meals, or place a WhatsApp order.
+- Anonymous order creation will use server-side rate limiting, validation, and idempotency protection. Requiring accounts is not being used as an abuse-control substitute.
+- Delivery fees are currently confirmed by the kitchen on WhatsApp. The cart must not present a guessed delivery charge as final pricing.
+- The future Paystack phase will add address-based delivery pricing and server-side payment verification.
+- Admin users will be managed through protected server-side admin-user operations, with invitation, activation, and deactivation status visible in the admin panel.
+
+The current implementation milestone is the mobile-deployable guest ordering flow. The items below remain the hardening and launch backlog.
+
 This checklist is the source of truth for production hardening. Complete one item at a time, test it, then mark it `[x]`. The current access model is simple: every active admin has the same access. Role-based permissions are deferred until the business grows.
 
 ## Phase 1 — Admin authentication
@@ -34,6 +44,7 @@ This checklist is the source of truth for production hardening. Complete one ite
 - [ ] Add server-side order search and date filtering.
 - [ ] Add a complete order history view.
 - [ ] Add clear payment and delivery status indicators.
+- [ ] Add a protected invited-admin list with pending, active, and deactivated states.
 
 ## Phase 5 — Storage, testing, and launch
 
@@ -42,6 +53,7 @@ This checklist is the source of truth for production hardening. Complete one ite
 - [ ] Add automated tests for authentication and order creation.
 - [ ] Test Supabase RLS with logged-out, active-admin, and deactivated-admin users.
 - [ ] Test WhatsApp orders, partial payments, and admin status changes end to end.
+- [x] Document delivery-fee confirmation on WhatsApp as the interim pricing model.
 - [ ] Add production build and deployment checks.
 - [ ] Create a launch checklist and rollback procedure.
 

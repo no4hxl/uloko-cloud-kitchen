@@ -1,9 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const appUrl = Deno.env.get('APP_URL')?.replace(/\/$/, '') || 'http://localhost:5173';
+const appUrl = Deno.env.get('APP_URL')?.trim().replace(/\/$/, '');
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': appUrl,
+  'Access-Control-Allow-Origin': appUrl || 'null',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
@@ -21,6 +21,10 @@ Deno.serve(async (request) => {
 
   if (request.method !== 'POST') {
     return response({ error: 'Method not allowed.' }, 405);
+  }
+
+  if (!appUrl) {
+    return response({ error: 'APP_URL is not configured for invite-admin.' }, 500);
   }
 
   const authorization = request.headers.get('Authorization');

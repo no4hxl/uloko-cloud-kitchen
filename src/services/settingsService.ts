@@ -1,6 +1,8 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
-export const DEFAULT_DELIVERY_FEE_KOBO = 100000;
+// Delivery pricing is confirmed by the kitchen on WhatsApp until address-based
+// pricing is introduced with the Paystack phase.
+export const DEFAULT_DELIVERY_FEE_KOBO = 0;
 
 export async function fetchDeliveryFeeKobo(): Promise<number> {
   if (!isSupabaseConfigured || !supabase) return DEFAULT_DELIVERY_FEE_KOBO;

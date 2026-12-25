@@ -6,6 +6,8 @@ Related plan: [PRODUCTION_READINESS_PLAN.md](PRODUCTION_READINESS_PLAN.md)
 
 Business decision: production SMTP and Paystack are intentionally deferred until more people are using the system. Those items remain visible for the later launch phase.
 
+Current customer-pricing decision: delivery fees are confirmed on WhatsApp after the customer submits their address. The cart shows this explicitly and does not present the temporary fee as final. Address-based delivery pricing will be added with Paystack.
+
 ## 1. Admin authentication
 
 - [x] Remove public admin signup from the login screen.
@@ -72,6 +74,7 @@ Never put SMTP credentials in the frontend .env file.
 - [ ] Validate allowed order-status transitions on the server.
 - [ ] Prevent duplicate WhatsApp orders caused by retries or double-clicks and test the idempotency retry path.
 - [ ] Add rate limiting or abuse protection to anonymous order creation.
+- [x] Keep guest checkout; do not require customer accounts as a replacement for rate limiting.
 - [ ] Decide how long customer information and order history should be retained.
 
 ## 4. Admin order operations
@@ -86,6 +89,7 @@ Never put SMTP credentials in the frontend .env file.
 - [ ] Add a complete order history/details view.
 - [x] Show payment breakdown when delivery fee is paid on delivery.
 - [ ] Add an internal admin note field and run the Supabase migration.
+- [ ] Add a protected invited-admin list with invitation, active, and deactivated states.
 
 ## 5. Paystack preparation
 

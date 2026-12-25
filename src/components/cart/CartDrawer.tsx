@@ -33,7 +33,7 @@ export const CartDrawer: React.FC = () => {
   const [customerEmail, setCustomerEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
-  const [deliveryFeePaymentMethod, setDeliveryFeePaymentMethod] = useState<DeliveryFeePaymentMethod>('with_order');
+  const [deliveryFeePaymentMethod] = useState<DeliveryFeePaymentMethod>('on_delivery');
   const [isWhatsAppSubmitting, setIsWhatsAppSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [orderIdempotencyKey, setOrderIdempotencyKey] = useState<string | null>(null);
@@ -138,12 +138,10 @@ export const CartDrawer: React.FC = () => {
     const fulfilmentLabel = '*Fulfilment:* Doorstep Delivery';
     const destinationDetails = `*Delivery Address:* ${deliveryAddress}\n*Delivery Instructions:* ${deliveryNotes || 'None'}`;
 
-      const paymentBreakdown = deliveryFeePaymentMethod === 'on_delivery'
-        ? `*Amount to transfer now:* ${formatKoboToNaira(subtotalKobo)}\n*Delivery fee to rider:* ${formatKoboToNaira(deliveryFeeKobo)}`
-        : `*Amount to transfer now:* ${formatKoboToNaira(savedTotalKobo)}`;
+      const paymentBreakdown = `*Amount to transfer now:* ${formatKoboToNaira(subtotalKobo)}\n*Delivery fee:* To be confirmed on WhatsApp`;
       const message = `Hello Uloko Kitchen! 🍲\n\nI would like to place an order:\n\n*Order Reference:* ${orderNumber}\n\n${itemsSummary}\n\n*Subtotal:* ${formatKoboToNaira(
       subtotalKobo
-    )}\n${fulfilmentLabel}\n*Delivery Fee:* ${formatKoboToNaira(deliveryFeeKobo)}\n*Total Due:* ${formatKoboToNaira(
+    )}\n${fulfilmentLabel}\n*Delivery Fee:* To be confirmed on WhatsApp\n*Meal Total Due Now:* ${formatKoboToNaira(
         savedTotalKobo
       )}\n${paymentBreakdown}\n*Payment Method:* Bank transfer via WhatsApp\n*Payment Instructions:* Please send your account details and transfer instructions here.\n\n*Customer Name:* ${customerName}\n*Email:* ${customerEmail}\n*Phone:* ${customerPhone}\n${destinationDetails}\n\nPlease confirm kitchen preparation, payment details, and timing!`;
 
@@ -349,32 +347,16 @@ export const CartDrawer: React.FC = () => {
                         className="w-full text-xs px-3 py-1.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle focus:outline-none focus:border-brand-text-primary"
                   />
 
-                  <div className="p-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle space-y-2">
+                  <div className="p-2.5 rounded-brand bg-brand-bg-elevated/50 border border-brand-border-subtle space-y-1.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-text-secondary">
-                      Delivery fee payment
+                      Delivery fee
                     </p>
-                    <label className="flex items-start gap-2 text-xs text-brand-text-primary cursor-pointer">
-                      <input
-                        type="radio"
-                        name="deliveryFeePaymentMethod"
-                        checked={deliveryFeePaymentMethod === 'with_order'}
-                        onChange={() => setDeliveryFeePaymentMethod('with_order')}
-                        className="mt-0.5 accent-brand-text-primary"
-                      />
-                      <span>Include delivery fee in the bank transfer now</span>
-                    </label>
-                    {deliveryFeeKobo > 0 && (
-                      <label className="flex items-start gap-2 text-xs text-brand-text-primary cursor-pointer">
-                        <input
-                          type="radio"
-                          name="deliveryFeePaymentMethod"
-                          checked={deliveryFeePaymentMethod === 'on_delivery'}
-                          onChange={() => setDeliveryFeePaymentMethod('on_delivery')}
-                          className="mt-0.5 accent-brand-text-primary"
-                        />
-                        <span>Pay the delivery fee to the rider on delivery</span>
-                      </label>
-                    )}
+                    <p className="text-xs font-semibold text-brand-text-primary">
+                      To be confirmed on WhatsApp
+                    </p>
+                    <p className="text-[11px] text-brand-text-secondary leading-relaxed">
+                      The kitchen will confirm the delivery fee for your address before dispatch.
+                    </p>
                   </div>
                 </div>
 
@@ -388,9 +370,7 @@ export const CartDrawer: React.FC = () => {
                   </div>
                   <div className="flex justify-between text-brand-text-secondary">
                     <span>Delivery fee</span>
-                    <span className="font-semibold text-brand-text-primary tabular-numbers">
-                      {formatKoboToNaira(deliveryFeeKobo)}
-                    </span>
+                    <span className="font-semibold text-brand-text-primary text-right">Confirmed on WhatsApp</span>
                   </div>
                 </div>
               </div>

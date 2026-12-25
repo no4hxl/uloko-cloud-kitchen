@@ -32,6 +32,7 @@ This guide walks you through setting up your free Supabase PostgreSQL database a
    - `orders_realtime.sql`
    - `production_security_hardening.sql`
    - `migrations/003_remove_legacy_definitions.sql`
+   - `migrations/004_defer_delivery_fee_confirmation.sql`
 6. You should see `Success. No rows returned` or a message confirming the tables, functions, and seed data were created.
 
 ---
@@ -46,8 +47,10 @@ Click on **Table Editor** on the left sidebar. You will see:
 - `staff_profiles` (linked to Supabase Auth)
 - `restaurant_settings` (delivery fee and prep times)
 
-The final cleanup migration removes the legacy `categories` table, `products.category_id`,
+The cleanup migrations remove the legacy `categories` table, `products.category_id`,
 `staff_profiles.role`, and `restaurant_settings.pickup_address`. Orders are delivery-only.
+Delivery fees are currently recorded as zero and confirmed with the customer on WhatsApp;
+address-based pricing will be introduced with the Paystack phase.
 
 ---
 

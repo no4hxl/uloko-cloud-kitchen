@@ -272,7 +272,7 @@ export const ManualOrderModal: React.FC<ManualOrderModalProps> = ({
             <div className="space-y-0.5">
               <span className="text-brand-text-secondary">Subtotal: {formatKoboToNaira(subtotalKobo)}</span>
               <span className="text-brand-text-secondary block text-[11px]">
-                Delivery Fee: {formatKoboToNaira(deliveryFeeKobo)}
+                Delivery Fee: Confirmed on WhatsApp
               </span>
             </div>
             <div className="text-right">
