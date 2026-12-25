@@ -57,6 +57,7 @@ export const KitchenDashboardPage: React.FC = () => {
   const [orders, setOrders] = useState<LiveKitchenOrder[]>([]);
   const [orderFilter, setOrderFilter] = useState<'pending' | 'delivered' | 'cancelled' | 'all'>('pending');
   const [orderSearch, setOrderSearch] = useState('');
+  const [isOrderSearchFocused, setIsOrderSearchFocused] = useState(false);
   const [orderStartDate, setOrderStartDate] = useState('');
   const [orderEndDate, setOrderEndDate] = useState('');
   const [orderPage, setOrderPage] = useState(1);
@@ -146,6 +147,14 @@ export const KitchenDashboardPage: React.FC = () => {
       order.deliveryAddress,
     ].some((value) => value.toLowerCase().includes(normalizedOrderSearch)))
     : filteredOrders;
+  const orderSearchSuggestions = useMemo(() => {
+    if (!normalizedOrderSearch) return [];
+
+    return filteredOrders
+      .filter((order) => [order.orderNumber, order.customerName, order.customerPhone]
+        .some((value) => value.toLowerCase().includes(normalizedOrderSearch)))
+      .slice(0, 6);
+  }, [filteredOrders, normalizedOrderSearch]);
   const orderPageCount = Math.max(Math.ceil(orderTotal / 25), 1);
 
   const handleOrderStatus = async (order: LiveKitchenOrder, nextStatus: 'delivered' | 'cancelled') => {
@@ -441,9 +450,32 @@ export const KitchenDashboardPage: React.FC = () => {
               type="search"
               value={orderSearch}
               onChange={(event) => setOrderSearch(event.target.value)}
+              onFocus={() => setIsOrderSearchFocused(true)}
+              onBlur={() => window.setTimeout(() => setIsOrderSearchFocused(false), 150)}
               placeholder="Search by order reference, name, phone, email, or address"
               className="w-full pl-10 pr-4 py-2.5 rounded-brand bg-brand-bg-surface border border-brand-border-subtle text-xs sm:text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-text-primary"
             />
+            {isOrderSearchFocused && orderSearchSuggestions.length > 0 && (
+              <div className="absolute z-20 top-full left-0 right-0 mt-1 overflow-hidden rounded-brand border border-brand-border-subtle bg-brand-bg-surface shadow-drawer">
+                {orderSearchSuggestions.map((order) => (
+                  <button
+                    key={order.id}
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setOrderSearch(order.orderNumber);
+                      setIsOrderSearchFocused(false);
+                    }}
+                    className="w-full px-4 py-2.5 text-left hover:bg-brand-bg-elevated transition-colors border-b last:border-b-0 border-brand-border-subtle"
+                  >
+                    <span className="block text-xs font-bold text-brand-text-primary">{order.orderNumber}</span>
+                    <span className="block text-[11px] text-brand-text-secondary mt-0.5">
+                      {order.customerName} · {order.customerPhone}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
