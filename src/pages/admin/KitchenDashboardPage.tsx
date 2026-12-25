@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Archive, CheckCircle2, Edit3, ImagePlus, ImageOff, LogOut, Plus, Search, X, ToggleLeft, ToggleRight, RotateCcw, Users, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { AdminUser, fetchAdminUsers, inviteAdmin } from '@/services/authService';
+import { AdminUser, fetchAdminUsers, inviteAdmin, setAdminUserActive } from '@/services/authService';
 import {
   archiveProduct,
   createProduct,
@@ -95,6 +95,7 @@ export const KitchenDashboardPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [isAdminUsersLoading, setIsAdminUsersLoading] = useState(false);
+  const [isUpdatingAdminId, setIsUpdatingAdminId] = useState<string | null>(null);
 
   /** Fetches all active and archived dishes for the menu management tab. */
   const loadMenu = async () => {
@@ -247,6 +248,29 @@ export const KitchenDashboardPage: React.FC = () => {
     setErrorMessage('');
     setSuccessMessage('');
     setConfirmationAction(action);
+  };
+
+  const requestAdminStatusChange = (admin: AdminUser) => {
+    const nextIsActive = !admin.isActive;
+    requestConfirmation({
+      title: nextIsActive ? 'Reactivate this admin?' : 'Deactivate this admin?',
+      message: nextIsActive
+        ? `${admin.fullName} will be able to sign in again.`
+        : `${admin.fullName} will lose access to the admin portal.` ,
+      confirmLabel: nextIsActive ? 'Yes, reactivate' : 'Yes, deactivate',
+      onConfirm: async () => {
+        setIsUpdatingAdminId(admin.id);
+        try {
+          await setAdminUserActive(admin.id, nextIsActive);
+          await loadAdminUsers();
+          setSuccessMessage(nextIsActive ? 'Admin access reactivated.' : 'Admin access deactivated.');
+        } catch (error: any) {
+          setErrorMessage(error.message || 'Could not update admin access.');
+        } finally {
+          setIsUpdatingAdminId(null);
+        }
+      },
+    });
   };
 
   const confirmAction = async () => {
@@ -874,6 +898,7 @@ export const KitchenDashboardPage: React.FC = () => {
                     <th className="px-4 py-3 font-semibold text-brand-text-secondary">Email</th>
                     <th className="px-4 py-3 font-semibold text-brand-text-secondary">Status</th>
                     <th className="px-4 py-3 font-semibold text-brand-text-secondary">Last sign-in</th>
+                    <th className="px-4 py-3 font-semibold text-brand-text-secondary">Access</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -894,6 +919,24 @@ export const KitchenDashboardPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 text-brand-text-secondary">
                         {admin.lastSignInAt ? new Date(admin.lastSignInAt).toLocaleString() : 'Not signed in'}
+                      </td>
+                      <td className="px-4 py-3">
+                        {admin.id === staff?.id ? (
+                          <span className="text-[11px] text-brand-text-secondary">Current account</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => requestAdminStatusChange(admin)}
+                            disabled={isUpdatingAdminId === admin.id}
+                            className={`px-2.5 py-1.5 rounded-brand border text-[11px] font-semibold disabled:opacity-50 ${
+                              admin.isActive
+                                ? 'text-brand-status-danger border-brand-status-danger/30 hover:bg-brand-status-danger/10'
+                                : 'text-brand-status-success border-brand-status-success/30 hover:bg-brand-status-success/10'
+                            }`}
+                          >
+                            {isUpdatingAdminId === admin.id ? 'Saving...' : admin.isActive ? 'Deactivate' : 'Reactivate'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

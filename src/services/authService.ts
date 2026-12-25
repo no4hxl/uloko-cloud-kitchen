@@ -144,6 +144,17 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
   return (data?.users || []) as AdminUser[];
 }
 
+export async function setAdminUserActive(userId: string, isActive: boolean): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase database is not configured in .env.');
+  }
+
+  const { error } = await supabase.functions.invoke('update-admin-status', {
+    body: { userId, isActive },
+  });
+  if (error) throw new Error(error.message || 'Could not update admin access.');
+}
+
 /** Sends a Supabase password reset email redirecting back to `redirectTo`. */
 export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {

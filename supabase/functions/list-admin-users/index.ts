@@ -65,7 +65,7 @@ Deno.serve(async (request) => {
   const users = (profiles || []).map((profile) => {
     const authUser = authById.get(profile.id);
     const isConfirmed = Boolean(authUser?.email_confirmed_at);
-    const status = !isConfirmed ? 'pending' : profile.is_active ? 'active' : 'deactivated';
+    const status = !profile.is_active ? 'deactivated' : isConfirmed ? 'active' : 'pending';
 
     return {
       id: profile.id,
