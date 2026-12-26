@@ -56,8 +56,8 @@ export const HomePage: React.FC = () => {
 
           <p className="text-sm sm:text-base text-brand-text-secondary max-w-2xl mx-auto">
             African heritage. Contemporary expression. Unforgettable flavour{' '}
-            <span className="block sm:inline font-editorial italic font-bold text-lg sm:text-xl text-brand-accent-primary tracking-wide mt-1 sm:mt-0 sm:ml-1.5">
-              — The Nigerian Dream
+            <span className="block sm:inline font-serif font-bold text-base sm:text-lg text-brand-accent-primary mt-1 sm:mt-0 sm:ml-1.5">
+              The Nigerian Dream
             </span>
           </p>
 

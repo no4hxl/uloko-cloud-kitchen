@@ -22,7 +22,6 @@ export default {
       fontFamily: {
         serif: ['"Fraunces"', '"Playfair Display"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
-        editorial: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       borderRadius: {
         'brand': '14px',
