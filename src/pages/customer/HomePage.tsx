@@ -55,7 +55,10 @@ export const HomePage: React.FC = () => {
           </h1>
 
           <p className="text-sm sm:text-base text-brand-text-secondary max-w-2xl mx-auto">
-            African heritage. Contemporary expression. Unforgettable flavour
+            African heritage. Contemporary expression. Unforgettable flavour{' '}
+            <span className="block sm:inline font-editorial italic font-bold text-lg sm:text-xl text-brand-accent-primary tracking-wide mt-1 sm:mt-0 sm:ml-1.5">
+              — The Nigerian Dream
+            </span>
           </p>
 
         </div>
@@ -228,10 +231,10 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="space-y-1">
             <h4 className="font-serif font-bold text-sm text-brand-text-primary">
-              Cash on Delivery
+              Payment Confirms Order
             </h4>
             <p className="text-xs text-brand-text-secondary">
-              Verify your hot meal first, then hand over cash or instant transfer directly to the rider.
+              Kitchen preparation and dispatch begin once payment has been confirmed via bank transfer.
             </p>
           </div>
         </div>

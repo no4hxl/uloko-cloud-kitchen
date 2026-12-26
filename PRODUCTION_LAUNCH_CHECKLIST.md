@@ -10,6 +10,10 @@ Current customer-pricing decision: delivery fees are confirmed on WhatsApp after
 
 Current payment policy: payment confirms the order through WhatsApp; payment on delivery is not accepted. Paystack will replace the interim WhatsApp transfer flow in a later phase.
 
+Customer accounts are a post-launch enhancement. They will be optional; guest checkout will remain available.
+
+Migration status: `004_defer_delivery_fee_confirmation.sql` and `005_anonymous_order_rate_limit.sql` have been applied.
+
 ## 1. Admin authentication
 
 - [x] Remove public admin signup from the login screen.
@@ -140,6 +144,19 @@ Never put SMTP credentials in the frontend .env file.
 - [ ] Add structured Edge Function and order-creation logging.
 - [ ] Configure Supabase Auth and Edge Function monitoring.
 - [ ] Create a launch smoke-test checklist.
+
+## 9. Post-launch customer accounts
+
+- [ ] Add `customer_profiles` linked to Supabase Auth users.
+- [ ] Add nullable `orders.customer_id` and populate it server-side.
+- [ ] Add customer email/password signup and sign-in.
+- [ ] Configure Google OAuth and production redirect URLs.
+- [ ] Add a customer `/account` page for saved details and order history.
+- [ ] Keep guest checkout working without authentication.
+- [ ] Add secure guest-order lookup.
+- [ ] Add customer-only RLS policies for linked orders and profiles.
+- [ ] Test that customers cannot read another customer's orders.
+- [ ] Preserve historical order contact/address snapshots after profile edits.
 
 ## Current blocker
 

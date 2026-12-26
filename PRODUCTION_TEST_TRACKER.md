@@ -4,6 +4,8 @@ This file records tests that must be run against the deployed Vercel app and Sup
 
 ## Deployment and configuration
 
+- [x] Apply `004_defer_delivery_fee_confirmation.sql`.
+- [x] Apply `005_anonymous_order_rate_limit.sql`.
 - [ ] Vercel storefront loads on a mobile device.
 - [ ] `/admin/login` loads directly on Vercel.
 - [ ] Vercel preview/production environment variables are correct.
@@ -61,6 +63,17 @@ This file records tests that must be run against the deployed Vercel app and Sup
 - [ ] Supabase database backup is confirmed.
 - [ ] Rollback steps are documented and understood.
 - [ ] Edge Function and Auth logs are reviewed after a test run.
+
+## Post-launch customer accounts
+
+- [ ] Customer can sign up with email and password.
+- [ ] Customer can sign in with Google.
+- [ ] Customer can update saved name, phone, and address.
+- [ ] Signed-in customer order is linked to their account.
+- [ ] Customer can view only their own order history.
+- [ ] Guest checkout still works without an account.
+- [ ] Guest order lookup does not expose another customer's order.
+- [ ] Editing a customer profile does not change historical order snapshots.
 
 ## Automated checks completed by Codex
 

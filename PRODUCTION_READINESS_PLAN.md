@@ -10,6 +10,20 @@
 
 The current implementation milestone is the mobile-deployable guest ordering flow. The items below remain the hardening and launch backlog.
 
+## Post-launch customer accounts roadmap
+
+Customer accounts are optional. Guest checkout remains available throughout this feature track.
+
+1. Add `customer_profiles` linked to `auth.users`.
+2. Add nullable `orders.customer_id`, populated from `auth.uid()` inside the trusted order-creation RPC.
+3. Add customer email/password signup and sign-in.
+4. Configure Google OAuth and production redirect URLs.
+5. Add a `/account` page for saved contact details and order history.
+6. Add secure guest-order lookup using order reference plus verification, without exposing orders by ID alone.
+7. Add RLS tests proving customers can read only their own linked orders while active admins can read all orders.
+
+Historical orders and guest orders must remain valid. Customer profile edits must not change the address or phone snapshot stored on an existing order.
+
 This checklist is the source of truth for production hardening. Complete one item at a time, test it, then mark it `[x]`. The current access model is simple: every active admin has the same access. Role-based permissions are deferred until the business grows.
 
 ## Phase 1 — Admin authentication
